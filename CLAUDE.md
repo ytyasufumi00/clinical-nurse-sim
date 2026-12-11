@@ -1,0 +1,76 @@
+# Clinical Pearl Sim（研修医 × ナースちゃん 医学教育対話シミュレーター）
+
+## 1. プロジェクト概要
+- **コンセプト:** 研修医（プレイヤー）が、ベッドサイドの相棒看護師「ナースちゃん（AI）」と対話しながら、問診・身体診察・検査オーダー・診断・初期治療を行い、難病や診断ピットフォール、クリニカルパールを実践的に学ぶ Web アプリ。
+- **対象ユーザー:** 公開ストア向けではなく、身内・研修医・医療スタッフ同士で URL 共有して遊ぶクローズド運用（スマホ・PC 両対応）。
+- **既存プロトタイプ:** `prototype/clinical_nurse_sim.html`（ローカル単体 HTML で動作確認済み）。これをモジュール分割・本番構成へ発展させる。プロトタイプ自体は参照用として残し、直接改修しない。
+
+---
+
+## 2. 技術スタック・役割分担
+- **アプリ内の推論エンジン:** Gemini API（`gemini-3.5-flash-lite` を標準とし、判定精度を上げたい場合は定数1行で変更可能にする）
+- **APIキー保護 & バックエンド:** Google Apps Script（GAS）
+  - スクリプトプロパティに `GEMINI_API_KEY` を保管し、フロントエンドには絶対に露出させない。
+  - 将来の音声入力（Web Speech API `SpeechRecognition`）のため、**フロントエンド（静的HTML/JS/CSS）とバックエンド（GAS `doPost` API中継）を分離**する（GAS の `HtmlService` iframe 内ではマイク権限がブロックされるため）。
+  - 外部フロントエンドから GAS の `doPost` へ `fetch` する際は、CORS プリフライト回避のため `Content-Type: text/plain;charset=utf-8` で JSON 文字列を送る。
+- **症例データベース:** Google スプレッドシート（1行＝1症例）または診療科別 JSON ファイル群（スプレッドシート編集 → GAS配信 or JSON出力）。
+- **音声出力:** ブラウザ標準の Web Speech API（`window.speechSynthesis`）。APIコストゼロで運用する。
+
+---
+
+## 3. 技術的制約・ノウハウ（厳守）
+1. **音声読み上げ（SpeechSynthesis）:**
+   - Windows の Edge のクラウド音声（`Microsoft Keita Online` / `Nanami Online` 等）は無音化・不安定になりやすいため、ローカル音声（`localService: true` かつ名前に `Online` を含まない日本語音声）を自動優先選択する。
+   - `speechSynthesis.cancel()` 直後に `speak()` を呼ぶと無音になるブラウザがあるため、50〜60ms の `setTimeout` を挟む。
+2. **Gemini API コスト最適化と安定化:**
+   - `generationConfig.thinkingConfig.thinkingLevel` は `'MINIMAL'`。
+   - `temperature` は `0.3〜0.4`。
+   - 送信履歴（`contents`）は直近 16 発言程度にスライス。
+   - `responseMimeType: 'application/json'` と `responseSchema`（Structured Outputs）を必ず使用。
+3. **医学教育アプリとしての安全性・ハルシネーション対策:**
+   - 症例データに記載された隠し所見のみを開示し、未記載の検査・所見は架空の異常値を作らず「基準範囲内（特記すべき異常なし）」と返答させる。
+   - クリア／失敗時の「確定診断・必須治療・ピットフォール解説・クリニカルパール」は AI に生成させず、**症例データ内の監修済み固定テキスト**をそのまま表示する。
+4. **スマホ操作性:**
+   - スマホ縦画面でもチャット入力欄・主要ボタン・ナースちゃんステージが見切れないレスポンシブ設計。
+
+---
+
+## 4. ナースちゃん（AIキャラクター）の仕様
+- **役割:** プレイヤーを「先生」と呼び、丁寧で親しみやすい口調でサポートする相棒看護師。問診聴取・身体診察・検査結果報告・禁忌オーダーへの警告・ヒント出しの窓口を一本化する。
+- **返答ルール:** 自然な日本語 1〜3 文（80〜130文字程度）。`reply` に Markdown 記号や絵文字を含めない。
+- **表情・アニメーション（5状態）:**
+  - `normal`: 通常の笑顔、呼吸揺れ、ランダムまばたき、バインダー揺れ
+  - `worry`: 伏し目・心配眉、声速やや低下
+  - `panic`: 白目拡大・小刻み振動・飛び散る汗・赤枠点滅（ピットフォール/禁忌検知時）
+  - `hint`: ひらめき電球ポップアップ
+  - `happy`: にっこり弧目・キラキラエフェクト・喜びジャンプ（クリア時）
+  - 発話中は口パク＋首傾げアニメーションを連動。将来 SVG から立ち絵画像差分（口閉じ・口開け等）へ差し替えやすい構造にする。
+
+---
+
+## 5. Gemini Structured Outputs の JSON スキーマ
+```json
+{
+  "reply": "string (音声読み上げ用セリフ)",
+  "emotion": "normal | worry | panic | hint | happy",
+  "patient_status": "stable | caution | critical | cleared",
+  "new_findings": ["string (今回新たに開示した重要所見のみ)"],
+  "pitfall_triggered": "boolean",
+  "pitfall_message": "string (警告バナー表示用メッセージ)",
+  "game_state": "playing | cleared | failed"
+}
+```
+
+---
+
+## 6. 構成と決定事項（2026-12-11）
+- `docs/`：フロントエンド（GitHub Pages、`/docs` 配信）。ES Modules。
+  - `js/config.js`（GAS_URL。空ならデモモード）、`js/api.js`（GAS通信）、`js/voice.js`（読み上げ）、`js/nurse.js`（キャラ描画。立ち絵差し替え時はここだけ別実装にする）、`js/main.js`（ゲーム進行）
+- `gas/`：バックエンド。スプレッドシートに紐づいた Apps Script。clasp は使わず、エディタに貼り付けてデプロイ（Node 未導入のため）。
+- **症例データはスプレッドシート `cases` シートのみに置く**。フロントへは公開項目（id/department/title/patientSummary/initialVitals/openingLine）だけを返し、解説（pearl*）はクリア/失敗時に GAS が返す。隠し所見・ルールをフロントや Public リポジトリに置かないこと。
+- `gas/SeedCases.gs` と `prototype/` は正解を含むため .gitignore 済み。
+- アクセス制限なし（ユーザー判断）。URL 共有で運用する。
+
+## 7. 開発ルール
+- git identity は `ytyasufumi00` / `yt.yasufumi00@gmail.com`（本名・病院メールを混入させない）。
+- やりとりは日本語で行う。

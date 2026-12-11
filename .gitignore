@@ -1,0 +1,13 @@
+# 正解・隠し所見を含むため Public リポジトリに上げない
+gas/SeedCases.gs
+prototype/
+
+# 秘密情報
+.env
+*.local.*
+.clasprc.json
+
+# OS / エディタ
+Thumbs.db
+.DS_Store
+.vscode/
