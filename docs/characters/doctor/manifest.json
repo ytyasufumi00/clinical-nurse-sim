@@ -7,6 +7,10 @@
     "中級"
   ],
   "renderer": "svg-shion",
+  "looks": [
+    "svg-shion",
+    "svg-shion-g"
+  ],
   "css": "style.css",
   "hud": "DR.SHION",
   "expressions": [

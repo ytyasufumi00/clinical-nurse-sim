@@ -267,3 +267,122 @@ svg#doctor { width: 270px; height: 252px; overflow: visible; }
     animation: none !important;
   }
 }
+
+/* =========================================================
+   別バージョンの見た目（js/renderers/svgShionG.js、Gemini 試作から移植）
+   ステージの色は上の .stage.char-doctor をそのまま使う。ここは絵のパーツだけ
+   ========================================================= */
+svg#doctorG { width: 270px; height: 252px; overflow: visible; }
+
+#gRoot {
+  transform-box: view-box;
+  transform-origin: 140px 245px;
+  animation: gBreathe 3.6s infinite ease-in-out;
+}
+@keyframes gBreathe {
+  0%, 100% { transform: translateY(0) scaleY(1); }
+  50%      { transform: translateY(-2.5px) scaleY(1.012); }
+}
+.stage.char-doctor.expr-panic #gRoot { animation: gTremble 0.13s infinite linear; }
+.stage.char-doctor.expr-happy #gRoot { animation: gSway 1.3s infinite ease-in-out alternate; }
+@keyframes gTremble {
+  0%   { transform: translate(0, 0); }
+  25%  { transform: translate(-1.8px, 1px); }
+  50%  { transform: translate(1.8px, -0.8px); }
+  75%  { transform: translate(-1.2px, -1.2px); }
+  100% { transform: translate(1.2px, 1.2px); }
+}
+@keyframes gSway {
+  from { transform: rotate(-2.8deg) translateY(0); }
+  to   { transform: rotate(2.8deg) translateY(-4px); }
+}
+
+#gHead {
+  transform-box: view-box;
+  transform-origin: 140px 160px;
+  transition: transform 0.35s ease;
+}
+.stage.char-doctor.thinking #gHead { transform: rotate(-4deg); }
+.stage.char-doctor.expr-hint #gHead { transform: rotate(7deg) translateY(2px); }
+.stage.char-doctor.expr-worry #gHead { transform: rotate(-5deg) translateY(4px); }
+.stage.char-doctor.expr-panic #gHead { transform: rotate(-9deg) translateY(3px); }
+.stage.char-doctor.int-2.expr-worry #gHead { transform: rotate(-9deg) translateY(5px); }
+.stage.char-doctor.speaking #gHead { animation: gTalk 0.65s infinite ease-in-out alternate; }
+@keyframes gTalk {
+  from { transform: rotate(-2.5deg) translateY(0); }
+  to   { transform: rotate(2.5deg) translateY(-2px); }
+}
+
+#gBackHair {
+  transform-box: view-box;
+  transform-origin: 140px 74px;
+  animation: gHairFlow 3.8s infinite ease-in-out alternate;
+}
+@keyframes gHairFlow {
+  from { transform: rotate(-1.2deg); }
+  to   { transform: rotate(1.4deg); }
+}
+
+/* 顔の上半分の影・眼鏡の光 */
+#gShadow { opacity: 0; transition: opacity 0.35s ease; }
+.stage.char-doctor.expr-worry #gShadow { opacity: 0.72; }
+.stage.char-doctor.int-2.expr-worry #gShadow { opacity: 0.88; }
+.stage.char-doctor.expr-panic #gShadow { opacity: 0.92; }
+#gGlint { opacity: 0; transition: opacity 0.25s; }
+.stage.char-doctor.expr-worry #gGlint { opacity: 0.85; }
+.stage.char-doctor.expr-panic #gGlint { opacity: 1; animation: gGlintBlink 0.5s infinite alternate; }
+@keyframes gGlintBlink {
+  from { opacity: 0.45; }
+  to   { opacity: 1; }
+}
+
+/* 背景の心電図：表情で色と速さが変わる */
+#gEcg {
+  stroke-dasharray: 290;
+  stroke-dashoffset: 290;
+  animation: gEcgDraw 2.6s infinite linear;
+  transition: stroke 0.3s;
+}
+.stage.char-doctor.expr-worry #gEcg { stroke: #a66bff; animation-duration: 1.8s; }
+.stage.char-doctor.int-2.expr-worry #gEcg { animation-duration: 1.2s; }
+.stage.char-doctor.expr-panic #gEcg { stroke: #ff2e55; animation-duration: 0.75s; }
+.stage.char-doctor.expr-happy #gEcg { stroke: #ff7ab2; animation-duration: 1.5s; }
+@keyframes gEcgDraw {
+  from { stroke-dashoffset: 290; }
+  to   { stroke-dashoffset: -290; }
+}
+
+/* panic の背景文字・hint/happy のハート */
+#gWords { display: none; }
+.stage.char-doctor.expr-panic #gWords { display: inline; }
+.g-whisper { animation: gWhisper 1.8s infinite alternate ease-in-out; }
+.g-whisper:nth-child(2) { animation-delay: 0.45s; }
+.g-whisper:nth-child(3) { animation-delay: 0.9s; }
+@keyframes gWhisper {
+  from { opacity: 0.25; transform: translateY(2px); }
+  to   { opacity: 0.72; transform: translateY(-4px); }
+}
+#gHearts { display: none; }
+.stage.char-doctor.expr-hint #gHearts,
+.stage.char-doctor.expr-happy #gHearts { display: inline; }
+.g-heart { animation: gHeartRise 2.1s infinite ease-out; }
+.g-heart:nth-child(2) { animation-delay: 0.6s; }
+.g-heart:nth-child(3) { animation-delay: 1.2s; }
+@keyframes gHeartRise {
+  0%   { transform: translateY(10px) scale(0.7); opacity: 0; }
+  35%  { opacity: 0.9; }
+  100% { transform: translateY(-18px) scale(1.15); opacity: 0; }
+}
+
+.g-dots { display: none; }
+.stage.char-doctor.thinking .g-dots { display: inline; }
+.g-dots circle { animation: dDot 0.9s infinite ease-in-out; }
+.g-dots circle:nth-child(2) { animation-delay: 0.15s; }
+.g-dots circle:nth-child(3) { animation-delay: 0.3s; }
+
+@media (max-width: 820px) {
+  svg#doctorG { width: 200px; height: 187px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #gRoot, #gHead, #gBackHair, #gEcg, #gGlint, .g-whisper, .g-heart, .g-dots circle { animation: none !important; }
+}

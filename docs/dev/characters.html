@@ -63,28 +63,30 @@
 
     // 一覧
     const all = document.getElementById('all');
-    chars.forEach(m => {
+    chars.forEach(m => m.looks.forEach((_, look) => {
       m.expressions.forEach(e => {
         [0, 2].forEach(lv => {
           if (lv === 2 && e !== 'worry' && e !== 'panic') return;
-          const { d, bubble } = makeStage(all, `${m.id}/${e}${lv ? '/強' : ''}`);
-          d.use(m);
+          const { d, bubble } = makeStage(all, `${m.id}${look ? '#' + look : ''}/${e}${lv ? '/強' : ''}`);
+          d.use(m, { look });
           d.setExpression(e, lv);
           bubble.textContent = (m.demo.find(x => x.expr === e) || {}).text || e;
         });
       });
-    });
+    }));
 
     // 1体を詳しく
     const who = document.getElementById('who');
-    chars.forEach(m => who.add(new Option(m.name, m.id)));
+    // 見た目違いは「名前（2）」のように別項目にする。値は「id:番号」
+    chars.forEach(m => m.looks.forEach((_, i) => who.add(new Option(m.name + (i ? `（${i + 1}）` : ''), `${m.id}:${i}`))));
     const solo = makeStage(document.getElementById('soloHost'), 'solo');
     let cur = 'normal';
     const intSel = document.getElementById('int');
     const apply = () => solo.d.setExpression(cur, Number(intSel.value));
     const useWho = () => {
-      const m = chars.get(who.value);
-      solo.d.use(m);
+      const [id, look] = who.value.split(':');
+      const m = chars.get(id);
+      solo.d.use(m, { look: Number(look) || 0 });
       const box = document.getElementById('exprBtns');
       box.innerHTML = '';
       m.expressions.forEach(e => {
@@ -108,7 +110,7 @@
     };
 
     // URL で状態を指定できる（スクリーンショット確認用）：?who=doctor&expr=worry&int=2&event=pitfall&at=ミリ秒&freeze=ミリ秒&say=1&solo=1
-    if (params.get('who')) who.value = params.get('who');
+    if (params.get('who')) who.value = params.get('who').includes(':') ? params.get('who') : params.get('who') + ':0'; // 例 who=doctor:1（見た目違い）
     useWho();
     if (params.get('expr')) { cur = params.get('expr'); intSel.value = params.get('int') || '0'; apply(); }
     if (params.get('event')) setTimeout(() => {

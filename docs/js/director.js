@@ -73,14 +73,20 @@ export function createDirector(stage) {
   const api = {
     get character() { return ch; },
 
-    /** 相棒を切り替える（同じなら何もしない） */
-    use(manifest) {
-      if (ch?.id === manifest.id) return;
+    /**
+     * 相棒を切り替える（同じ相棒なら何もしない）
+     * reroll：見た目違い（manifest.looks）があれば、同じ相棒でも選び直す（症例ごとに呼ぶ）
+     * look：見た目の番号を指定（キャラ確認ページ用）。省略時はランダム
+     */
+    use(manifest, { reroll = false, look } = {}) {
+      const looks = manifest.looks?.length ? manifest.looks : [manifest.createRenderer];
+      if (ch?.id === manifest.id && look == null && !(reroll && looks.length > 1)) return;
       stopSpeech();
       clearEvent();
       r?.unmount();
       ch = manifest;
-      r = manifest.createRenderer();
+      const idx = look != null ? Number(look) % looks.length : Math.floor(Math.random() * looks.length);
+      r = looks[idx]();
       r.mount(slot);
       swapClass('char-', ch.id);
       api.setExpression('normal');

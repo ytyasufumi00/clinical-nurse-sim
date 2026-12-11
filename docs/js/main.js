@@ -183,8 +183,8 @@ function showPearl(outcome, pearl) {
 // ---------------------------------------------------------
 // 相棒の切り替え
 // ---------------------------------------------------------
-function applyCharacter(id) {
-  director.use(chars.get(id) || chars.get('nurse'));
+function applyCharacter(id, opts) {
+  director.use(chars.get(id) || chars.get('nurse'), opts);
   ui.brandBadge.textContent = persona().badge;
   document.title = `Clinical Pearl Sim // ${persona().badge}`;
 }
@@ -216,7 +216,7 @@ function loadCase(idx, { intro = false } = {}) {
   ui.startScreen.classList.remove('show');
   director.stopSpeech();
   director.setThinking(false);
-  applyCharacter(resolveCharacter(pref, c.difficulty, chars));
+  applyCharacter(resolveCharacter(pref, c.difficulty, chars), { reroll: true }); // 見た目違いがあれば症例ごとに選び直す
 
   Object.assign(state, { history: [], findings: [], turn: 0, pitfalls: 0, worryStreak: 0, busy: false, finished: false });
 

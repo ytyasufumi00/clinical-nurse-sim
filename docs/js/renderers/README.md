@@ -22,6 +22,12 @@ director.js がステージ（`#stage`）に次のクラスを付ける。キャ
 - `speaking` / `thinking`：発話中／確認中
 - `ev-enter` / `ev-pitfall` / `ev-clear` / `ev-fail`：単発演出の再生中（数秒で自動的に外れる）
 
+## 見た目違い（looks）
+
+manifest に `"looks": ["描画方式A", "描画方式B"]` を書くと、同じキャラ（口調・声・台詞は共通）で見た目だけ違うものを持てる。
+症例を開くたびにランダムで1つ選ばれる（main.js → `director.use(manifest, { reroll: true })`）。
+キャラ確認ページでは `?who=doctor:1` のように番号で指定できる。各描画方式の SVG の id は他と重ならないようにする。
+
 ## 新しいキャラの追加手順
 
 1. `docs/characters/<id>/manifest.json` と `style.css`（必要なら画像）を置く

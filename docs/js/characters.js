@@ -22,9 +22,15 @@ export async function loadCharacters() {
   const list = await Promise.all(index.characters.map(async id => {
     const dir = new URL(`${id}/`, BASE);
     const m = await getJson(new URL('manifest.json', dir));
-    const load = RENDERERS[m.renderer];
-    if (!load) throw new Error(`未登録の描画方式です：${m.renderer}`);
-    m.createRenderer = (await load()).create;
+    // looks：同じキャラの見た目違い（症例ごとにランダムで1つ選ぶ）。無ければ renderer の1種類だけ
+    const names = Array.isArray(m.looks) && m.looks.length ? m.looks : [m.renderer];
+    m.looks = await Promise.all(names.map(async name => {
+      const load = RENDERERS[name];
+      if (!load) throw new Error(`未登録の描画方式です：${name}`);
+      return (await load()).create;
+    }));
+    m.lookNames = names;
+    m.createRenderer = m.looks[0];
     m.dir = dir.href;
     if (m.css) {
       const link = document.createElement('link');
