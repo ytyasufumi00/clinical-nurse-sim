@@ -2,7 +2,7 @@
 // Web API エントリポイント
 // フロントエンドは Content-Type: text/plain で JSON 文字列を POST する（CORS プリフライト回避）
 //   { action: 'cases' }                                → { ok, cases: [公開情報のみ] }
-//   { action: 'chat', caseId, history, message }       → { ok, result, pearl|null }
+//   { action: 'chat', caseId, character, history, message } → { ok, result, pearl|null, character }
 // =========================================================
 
 function doPost(e) {
@@ -39,7 +39,8 @@ function handleChat_(body) {
   if (!message) throw new Error('指示が空です');
 
   var history = sanitizeHistory_(body.history);
-  var result = callGemini_(buildSystemPrompt_(c), history, message);
+  var character = resolveCharacter_(String(body.character || 'nurse'), c);
+  var result = callGemini_(buildSystemPrompt_(c, character), history, message);
 
   // 解説は AI に作らせず、症例データの監修済み固定テキストを返す
   var pearl = null;
@@ -50,7 +51,7 @@ function handleChat_(body) {
       clinicalPearl: c.pearlClinicalPearl
     };
   }
-  return { ok: true, result: result, pearl: pearl };
+  return { ok: true, result: result, pearl: pearl, character: character };
 }
 
 function sanitizeHistory_(raw) {

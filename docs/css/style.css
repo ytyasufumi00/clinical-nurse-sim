@@ -63,6 +63,7 @@ body {
   gap: 8px;
   align-items: center;
   flex: 1;
+  min-width: 0;
   justify-content: flex-end;
 }
 .top-controls select {
@@ -571,8 +572,8 @@ pre#rawJson {
   body { padding: 8px; }
   .wrap { gap: 8px; }
   .topbar { padding: 9px 10px; }
-  .top-controls { justify-content: stretch; }
-  .top-controls select { flex: 1 1 100%; font-size: 14px; }
+  .top-controls { justify-content: stretch; flex-basis: 100%; }
+  .top-controls select { flex: 1 1 100%; min-width: 0; width: 100%; font-size: 14px; }
 
   /* 症例情報を先に読めるよう右パネルを上へ。所見メモは高さを抑える */
   .grid > .panel.side { order: -1; }

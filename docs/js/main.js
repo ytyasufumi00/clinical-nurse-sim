@@ -3,11 +3,15 @@
 // =========================================================
 import { fetchCases, sendChat, isDemoMode } from './api.js';
 import { createNurse } from './nurse.js';
+import { createDoctor } from './doctor.js';
+import { CHARACTERS, AUTO, resolveCharacter } from './characters.js';
 import { initVoice, speak, cancelSpeech } from './voice.js';
 
 const el = id => document.getElementById(id);
 const ui = {
   caseSelect: el('caseSelect'),
+  charSelect: el('charSelect'),
+  brandBadge: el('brandBadge'),
   demoBtn: el('demoBtn'),
   resetBtn: el('resetBtn'),
   setupNotice: el('setupNotice'),
@@ -38,8 +42,13 @@ const ui = {
   rawJson: el('rawJson')
 };
 
-const nurse = createNurse(ui.stage);
+// 相棒キャラ（同じメソッドを持つ描画オブジェクト）。表示中のものだけ操作する
+const actors = { nurse: createNurse(ui.stage), doctor: createDoctor(ui.stage) };
+const actor = () => actors[state.character];
+const persona = () => CHARACTERS[state.character];
 initVoice(ui.voiceSelect);
+
+const PREF_KEY = 'cps.character';
 
 const STATUS_LABEL = {
   stable:   '状態：安定',
@@ -48,7 +57,7 @@ const STATUS_LABEL = {
   cleared:  '状態：改善・クリア'
 };
 const DIFF_CLASS = { '初級': 'easy', '中級': 'mid', '上級': 'hard' };
-const EMPTY_FINDINGS = 'まだ追加所見はありません。ナースちゃんに問診・身体診察・検査をオーダーしてみましょう。';
+const EMPTY_FINDINGS = 'まだ追加所見はありません。問診・身体診察・検査をオーダーしてみましょう。';
 
 let cases = [];
 const state = {
@@ -58,7 +67,8 @@ const state = {
   turn: 0,
   pitfalls: 0,
   busy: false,
-  finished: false
+  finished: false,
+  character: 'nurse'
 };
 
 // ---------------------------------------------------------
@@ -66,10 +76,12 @@ const state = {
 // ---------------------------------------------------------
 function say(text, emotion) {
   ui.bubble.textContent = text;
+  const a = actor();
   speak(text, emotion, {
     enabled: ui.ttsOn.checked,
-    onStart: nurse.startTalking,
-    onEnd: nurse.stopTalking
+    character: state.character,
+    onStart: a.startTalking,
+    onEnd: a.stopTalking
   });
 }
 
@@ -108,7 +120,7 @@ function updateControls() {
   ui.sendBtn.disabled = locked;
   ui.msgInput.disabled = state.finished || cases.length === 0;
   ui.chips.forEach(c => { c.disabled = locked; });
-  nurse.setIdleLabel(state.finished ? 'NURSE // 症例終了' : 'NURSE // 待機中');
+  actor().setIdleLabel(state.finished ? '症例終了' : '待機中');
 }
 
 function showPitfall(message) {
@@ -126,9 +138,7 @@ function showPearl(cleared, pearl) {
   state.finished = true;
   ui.pearlPanel.classList.toggle('failed', !cleared);
   ui.pearlPanel.classList.add('show');
-  ui.pearlResultTitle.textContent = cleared
-    ? '🎉 診断・治療クリア！お見事です先生！'
-    : '🚨 禁忌・ピットフォールにより処置中断';
+  ui.pearlResultTitle.textContent = cleared ? persona().clearedTitle : persona().failedTitle;
   ui.pearlScore.textContent = `${state.turn}ターン / 警告${state.pitfalls}回`;
   ui.pearlDiagnosis.textContent = pearl?.diagnosis || '（解説を取得できませんでした）';
   ui.pearlPitfall.textContent = pearl?.pitfall || '';
@@ -145,7 +155,9 @@ function loadCase(idx) {
   state.caseIdx = idx;
   const c = cases[idx];
   cancelSpeech();
-  nurse.stopTalking();
+  actor().stopTalking();
+  actor().setThinking(false);
+  applyCharacter(resolveCharacter(ui.charSelect.value, c.difficulty));
 
   Object.assign(state, { history: [], findings: [], turn: 0, pitfalls: 0, busy: false, finished: false });
 
@@ -159,15 +171,16 @@ function loadCase(idx) {
   ui.patientVitals.textContent = c.initialVitals;
   ui.turnBadge.textContent = 'TURN 0';
   setStatus('caution');
-  nurse.setExpression('normal');
+  actor().setExpression('normal');
   renderFindings();
   hidePitfall();
   ui.pearlPanel.classList.remove('show', 'failed');
   ui.rawJson.textContent = '{}';
 
   ui.log.innerHTML = '';
-  ui.bubble.textContent = c.openingLine;
-  addLog('ai', `ナース：${c.openingLine}`);
+  const opening = persona().opening(c);
+  ui.bubble.textContent = opening;
+  addLog('ai', `${persona().logName}：${opening}`);
   updateControls();
 }
 
@@ -186,19 +199,21 @@ async function sendOrder() {
   addLog('user', `研修医：${text}`);
   updateControls();
 
-  nurse.setThinking(true);
-  ui.bubble.textContent = 'はい、先生！ちょっと確認してきますね……';
+  const a = actor();
+  const who = persona();
+  a.setThinking(true);
+  ui.bubble.textContent = who.thinking;
 
   try {
-    const { result, pearl } = await sendChat(c.id, state.history, text);
+    const { result, pearl } = await sendChat(c.id, state.history, text, state.character);
     ui.rawJson.textContent = JSON.stringify(result, null, 2);
 
     const emotion = result.game_state === 'cleared' ? 'happy'
       : result.game_state === 'failed' ? 'panic'
       : result.emotion;
-    nurse.setExpression(emotion);
+    a.setExpression(emotion);
     setStatus(result.patient_status);
-    addLog('ai', `ナース：${result.reply}`);
+    addLog('ai', `${who.logName}：${result.reply}`);
 
     (result.new_findings || []).forEach(item => {
       const s = String(item || '').trim();
@@ -216,8 +231,8 @@ async function sendOrder() {
     state.history.push({ role: 'user', text });
     state.history.push({ role: 'model', text: JSON.stringify(result) });
 
-    nurse.setThinking(false);
-    say(result.reply || '先生、確認できました！', emotion);
+    a.setThinking(false);
+    say(result.reply || who.fallbackReply, emotion);
 
     if (result.game_state === 'cleared') showPearl(true, pearl);
     else if (result.game_state === 'failed') showPearl(false, pearl);
@@ -227,10 +242,10 @@ async function sendOrder() {
     ui.turnBadge.textContent = `TURN ${state.turn}`;
     ui.msgInput.value = text;
     addLog('sys', `通信エラー：${err.message}`);
-    ui.bubble.textContent = `すみません先生、システムエラーが出ちゃいました（${err.message}）。もう一度送ってみてください。`;
-    nurse.setExpression('worry');
+    ui.bubble.textContent = who.errorReply(err.message);
+    a.setExpression('worry');
   } finally {
-    nurse.setThinking(false);
+    a.setThinking(false);
     state.busy = false;
     updateControls();
     if (!state.finished && window.matchMedia('(pointer: fine)').matches) ui.msgInput.focus();
@@ -259,26 +274,54 @@ ui.nextCaseBtn.addEventListener('click', () => {
   ui.stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 
-// API なしで表情と音声を試せるデモ
-const DEMO_SEQ = [
-  { expr: 'normal', text: '先生、お疲れさまです！今日も一緒にしっかり診ていきましょうね。' },
-  { expr: 'hint',   text: 'あっ先生！そういえば、ご家族から気になる生活歴を聞いたんですよ！' },
-  { expr: 'worry',  text: 'うーん、バイタルが少し落ちてきましたね……早めに方針を決めましょうか。' },
-  { expr: 'panic',  text: 'まっ、待ってください先生！そのオーダー、今入れると危険じゃないですか！？' },
-  { expr: 'happy',  text: 'さすが先生、完璧な診断と初期治療です！患者さんも落ち着きましたよ！' }
-];
+// API なしで表情と音声を試せるデモ（表示中の相棒のセリフで）
 let demoStep = 0;
 ui.demoBtn.addEventListener('click', () => {
-  const item = DEMO_SEQ[demoStep++ % DEMO_SEQ.length];
-  nurse.setExpression(item.expr);
+  const seq = persona().demo;
+  const item = seq[demoStep++ % seq.length];
+  actor().setExpression(item.expr);
   say(item.text, item.expr);
 });
+
+// 相棒の切り替え（会話の途中なら確認してから症例をやり直す）
+let prevPref = AUTO;
+ui.charSelect.addEventListener('change', () => {
+  if (state.turn > 0 && !state.finished &&
+      !confirm('相棒を変えると、この症例は最初からやり直しになります。よろしいですか？')) {
+    ui.charSelect.value = prevPref;
+    return;
+  }
+  prevPref = ui.charSelect.value;
+  try { localStorage.setItem(PREF_KEY, prevPref); } catch (_) { /* 保存できなくても続行 */ }
+  if (cases.length) loadCase(state.caseIdx);
+  else applyCharacter(resolveCharacter(prevPref, '中級'));
+  const c = cases[state.caseIdx];
+  if (c && prevPref !== AUTO && state.character !== prevPref) {
+    addLog('sys', `${CHARACTERS[prevPref].name}は${CHARACTERS[prevPref].difficulties.join('・')}の症例を担当します。この症例は${persona().name}が担当します。`);
+  }
+});
+
+/** 相棒の表示を切り替える（ステージの見た目・ヘッダー表示） */
+function applyCharacter(id) {
+  if (state.character !== id) {
+    actor().stopTalking();
+    actor().setThinking(false);
+  }
+  state.character = id;
+  ui.stage.classList.toggle('char-doctor', id === 'doctor');
+  ui.brandBadge.textContent = persona().badge;
+  document.title = `Clinical Pearl Sim // ${persona().badge}`;
+}
 
 // ---------------------------------------------------------
 // 起動
 // ---------------------------------------------------------
 async function boot() {
-  nurse.setExpression('normal');
+  try { prevPref = localStorage.getItem(PREF_KEY) || AUTO; } catch (_) { prevPref = AUTO; }
+  if (!CHARACTERS[prevPref]) prevPref = AUTO;
+  ui.charSelect.value = prevPref;
+  applyCharacter(resolveCharacter(prevPref, '初級'));
+  actor().setExpression('normal');
   renderFindings();
   if (isDemoMode) {
     ui.setupNotice.textContent = 'デモモードで起動しています（js/config.js の GAS_URL が未設定）。症例データにはつながりません。';
@@ -300,8 +343,8 @@ async function boot() {
     loadCase(0);
   } catch (err) {
     cases = [];
-    ui.bubble.textContent = `すみません先生、症例データを読み込めませんでした（${err.message}）`;
-    nurse.setExpression('worry');
+    ui.bubble.textContent = persona().loadError(err.message);
+    actor().setExpression('worry');
     addLog('sys', `症例読み込みエラー：${err.message}`);
     updateControls();
   }

@@ -42,13 +42,15 @@ export async function fetchCases() {
  * @param {string} caseId
  * @param {{role:'user'|'model', text:string}[]} history これまでの会話
  * @param {string} message 今回の指示
+ * @param {'nurse'|'doctor'} character 相棒（口調はサーバー側のプロンプトで切り替わる）
  * @returns {Promise<{result:object, pearl:object|null}>}
  */
-export async function sendChat(caseId, history, message) {
+export async function sendChat(caseId, history, message, character = 'nurse') {
   if (isDemoMode) return demoReply(message);
   const data = await post({
     action: 'chat',
     caseId,
+    character,
     history: history.slice(-HISTORY_LIMIT),
     message
   });

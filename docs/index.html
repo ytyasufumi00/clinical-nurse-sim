@@ -6,6 +6,7 @@
   <meta name="robots" content="noindex, nofollow" />
   <title>Clinical Pearl Sim // 研修医×ナースちゃん診断トレーニング</title>
   <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/doctor.css" />
 </head>
 <body>
   <div class="wrap">
@@ -13,10 +14,15 @@
     <div class="topbar">
       <div class="brand">
         <span>🩺 Clinical Pearl Sim</span>
-        <span class="badge">研修医 × ナースちゃん</span>
+        <span class="badge" id="brandBadge">研修医 × ナースちゃん</span>
       </div>
       <div class="top-controls">
         <select id="caseSelect" aria-label="症例選択"></select>
+        <select id="charSelect" aria-label="相棒の選択">
+          <option value="auto">相棒：おまかせ（難易度で自動）</option>
+          <option value="nurse">相棒：ナースちゃん</option>
+          <option value="doctor">相棒：紫苑先生（中級・上級）</option>
+        </select>
         <button class="btn-sub" id="demoBtn" type="button">🎭 表情デモ</button>
         <button class="btn-sub" id="resetBtn" type="button">症例リセット</button>
       </div>
@@ -29,7 +35,7 @@
       <div class="panel main">
         <div class="stage" id="stage">
           <div class="hud-top">
-            <span class="hud-state" id="hudState">NURSE // 待機中</span>
+            <span class="hud-state" id="hudState">待機中</span>
             <span class="turn-badge" id="turnBadge">TURN 0</span>
           </div>
 

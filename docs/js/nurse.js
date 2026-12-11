@@ -30,7 +30,8 @@ export function createNurse(stage) {
 
   let current = 'normal';
   let mouthTimer = null;
-  let idleHud = 'NURSE // 待機中';
+  const PREFIX = 'NURSE // ';
+  let idleHud = PREFIX + '待機中';
 
   // ランダムまばたき（パニック・喜び中はしない）
   (function scheduleBlink() {
@@ -57,7 +58,7 @@ export function createNurse(stage) {
 
   function startTalking() {
     stage.classList.add('speaking');
-    hud.textContent = 'NURSE // 報告中';
+    hud.textContent = PREFIX + '報告中';
     mouthIdle.style.display = 'none';
     mouthTalk.style.display = 'inline';
     clearInterval(mouthTimer);
@@ -81,13 +82,13 @@ export function createNurse(stage) {
 
   function setThinking(on) {
     stage.classList.toggle('thinking', on);
-    if (on) hud.textContent = 'NURSE // 確認・オーダー実行中…';
+    if (on) hud.textContent = PREFIX + '確認・オーダー実行中…';
     else if (!stage.classList.contains('speaking')) hud.textContent = idleHud;
   }
 
   /** 発話していないときに HUD に出す文言（待機中／症例終了） */
   function setIdleLabel(text) {
-    idleHud = text;
+    idleHud = PREFIX + text;
     if (!stage.classList.contains('speaking') && !stage.classList.contains('thinking')) {
       hud.textContent = text;
     }

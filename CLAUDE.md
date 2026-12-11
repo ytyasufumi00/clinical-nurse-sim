@@ -46,6 +46,12 @@
   - `happy`: にっこり弧目・キラキラエフェクト・喜びジャンプ（クリア時）
   - 発話中は口パク＋首傾げアニメーションを連動。将来 SVG から立ち絵画像差分（口閉じ・口開け等）へ差し替えやすい構造にする。
 
+### 4b. 紫苑先生（ヤンデレ上級女医、2026-12-11 追加）
+- **設定:** 氷室紫苑（ひむろ しおん）、総合内科の指導医。研修医に執着するヤンデレ気質。甘い大人口調、見落としには「目が笑っていない」静かな圧、危険オーダーには激しい制止、正解には恍惚。暴力・脅迫・自傷・性的表現は禁止（Prompt.gs の CHARACTER_PERSONA に明記）。
+- **担当:** 中級・上級のみ。画面の「相棒」プルダウン（おまかせ＝初級はナース・中上級は紫苑先生／手動選択、localStorage に保存）。サーバー側 `resolveCharacter_` でも初級は強制的にナースに戻す。
+- **表情（JSON の emotion 5種を流用）:** normal=微笑、hint=ウインク＋眼鏡の光、worry=ヤンデレ顔（ハイライト消失・瞳がにごる・顔に影・首かしげ・紫オーラ・ゴゴゴ）、panic=激昂（瞳孔が点・赤オーラ・振動）、happy=恍惚（ハート目・頬染め・ハートが舞う）。
+- **実装:** `js/doctor.js`（SVG を JS で挿入、createNurse と同じメソッド）、`css/doctor.css`（`.stage.char-doctor` 時のみ有効）、`js/characters.js`（画面側の固定文言・担当難易度）。音声は voice.js の TONES.doctor（低め）。chat API は `character` を受け取る。
+
 ---
 
 ## 5. Gemini Structured Outputs の JSON スキーマ
@@ -65,7 +71,7 @@
 
 ## 6. 構成と決定事項（2026-12-11）
 - `docs/`：フロントエンド（GitHub Pages、`/docs` 配信）。ES Modules。
-  - `js/config.js`（GAS_URL。空ならデモモード）、`js/api.js`（GAS通信）、`js/voice.js`（読み上げ）、`js/nurse.js`（キャラ描画。立ち絵差し替え時はここだけ別実装にする）、`js/main.js`（ゲーム進行）
+  - `js/config.js`（GAS_URL。空ならデモモード）、`js/api.js`（GAS通信）、`js/voice.js`（読み上げ）、`js/nurse.js`（キャラ描画。立ち絵差し替え時はここだけ別実装にする）、`js/doctor.js`＋`css/doctor.css`（紫苑先生）、`js/characters.js`（相棒ごとの画面文言）、`js/main.js`（ゲーム進行）
 - `gas/`：バックエンド。スプレッドシートに紐づいた Apps Script。clasp は使わず、エディタに貼り付けてデプロイ（Node 未導入のため）。
 - **症例データはスプレッドシート `cases` シートのみに置く**。フロントへは公開項目（id/department/title/patientSummary/initialVitals/openingLine）だけを返し、解説（pearl*）はクリア/失敗時に GAS が返す。隠し所見・ルールをフロントや Public リポジトリに置かないこと。
 - `gas/SeedCases.gs` と `prototype/` は正解を含むため .gitignore 済み。
