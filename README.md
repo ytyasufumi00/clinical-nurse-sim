@@ -44,6 +44,14 @@ python -m http.server 8000 -d docs
 - 編集した内容は最大5分で反映される。すぐ反映したいときは、エディタで `clearCasesCache` を実行する。
 - `pearlDiagnosis` / `pearlPitfall` / `pearlClinicalPearl` は、そのままプレイヤーに表示される監修済みの文章。AI は生成しない。
 
+## 症例の下書きを一括で送り込む（管理用）
+1. GAS のスクリプトプロパティに `ADMIN_TOKEN`（任意の長いランダム文字列）を登録し、同じ値を `.secrets.local.json` に `{"ADMIN_TOKEN": "..."}` の形で保存する（Git 管理外）。
+2. 症例 JSON（`cases_drafts/` に置く。Git 管理外）を用意して送る。
+   ```
+   python tools/push_cases.py cases_drafts/xxx.json
+   ```
+3. 送り込まれた症例は `enabled` が外れた下書き（`reviewStatus: 下書き`）になる。シートで内容を確認し、`reviewStatus` を「監修済み」にしてから `enabled` にチェックを入れると出題される。
+
 ## GAS を更新したとき
 コードを貼り替えたら「デプロイ → デプロイを管理 → 編集（鉛筆）→ バージョン：新バージョン」で更新する。こうすると URL が変わらない。
 

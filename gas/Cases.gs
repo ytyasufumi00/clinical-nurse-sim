@@ -16,7 +16,9 @@ var CASE_COLUMNS = [
   { key: 'clearRule',          note: 'クリア条件（AIへの指示）' },
   { key: 'pearlDiagnosis',     note: '【監修済み固定文】確定診断・必須治療' },
   { key: 'pearlPitfall',       note: '【監修済み固定文】ピットフォール解説' },
-  { key: 'pearlClinicalPearl', note: '【監修済み固定文】クリニカルパール' }
+  { key: 'pearlClinicalPearl', note: '【監修済み固定文】クリニカルパール' },
+  { key: 'source',             note: '出典（元になった症例報告のURLなど）。プレイヤーには表示しない' },
+  { key: 'reviewStatus',       note: '監修状態（下書き／監修済み）。確認したら「監修済み」にして enabled にチェック' }
 ];
 
 var PUBLIC_KEYS = ['id', 'department', 'title', 'patientSummary', 'initialVitals', 'openingLine'];
@@ -83,6 +85,79 @@ function findCase_(id) {
   var list = loadCases_();
   for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
   return null;
+}
+
+/**
+ * 症例の下書きを一括追加する（管理用。スクリプトプロパティ ADMIN_TOKEN と一致する token が必要）
+ * - 追加した行は必ず enabled=false（監修してからチェックを入れる運用）
+ * - 同じ id が既にあればスキップ
+ * - 見出しに無い列（source / reviewStatus 等）は右端に自動追加
+ */
+function importCases_(body) {
+  var expected = PropertiesService.getScriptProperties().getProperty('ADMIN_TOKEN');
+  if (!expected || String(body.token || '') !== expected) throw new Error('認証に失敗しました');
+  if (!Array.isArray(body.cases) || !body.cases.length) throw new Error('cases が空です');
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sheet = getCaseSheet_();
+    var lastCol = Math.max(sheet.getLastColumn(), 1);
+    var header = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function (h) { return String(h).trim(); });
+    CASE_COLUMNS.forEach(function (col) {
+      if (header.indexOf(col.key) < 0) {
+        header.push(col.key);
+        sheet.getRange(1, header.length).setValue(col.key).setNote(col.note)
+          .setFontWeight('bold').setBackground('#e1f2f9');
+      }
+    });
+
+    var idCol = header.indexOf('id');
+    var lastRow = sheet.getLastRow();
+    var existing = {};
+    if (lastRow >= 2) {
+      sheet.getRange(2, idCol + 1, lastRow - 1, 1).getValues().forEach(function (r) {
+        var id = String(r[0]).trim();
+        if (id) existing[id] = true;
+      });
+    }
+
+    // 書き込み先は「id が入っている最後の行」の次（チェックボックスだけの行は空行とみなす）
+    var writeRow = 2;
+    if (lastRow >= 2) {
+      var ids = sheet.getRange(2, idCol + 1, lastRow - 1, 1).getValues();
+      for (var i = ids.length - 1; i >= 0; i--) {
+        if (String(ids[i][0]).trim()) { writeRow = i + 3; break; }
+      }
+    }
+
+    var added = [], skipped = [];
+    var rows = [];
+    body.cases.forEach(function (c) {
+      var id = String(c.id || '').trim();
+      if (!id || existing[id]) { skipped.push(id || '(id なし)'); return; }
+      existing[id] = true;
+      rows.push(header.map(function (key) {
+        if (key === 'enabled') return false;
+        if (key === 'hiddenFacts') return Array.isArray(c.hiddenFacts) ? c.hiddenFacts.join('\n') : String(c.hiddenFacts || '');
+        if (key === 'reviewStatus') return c.reviewStatus || '下書き';
+        return c[key] == null ? '' : String(c[key]);
+      }));
+      added.push(id);
+    });
+
+    if (rows.length) {
+      sheet.getRange(writeRow, 1, rows.length, header.length).setValues(rows)
+        .setWrap(true).setVerticalAlignment('top');
+      var enabledCol = header.indexOf('enabled') + 1;
+      sheet.getRange(writeRow, enabledCol, rows.length, 1)
+        .setDataValidation(SpreadsheetApp.newDataValidation().requireCheckbox().build());
+    }
+    clearCasesCache();
+    return { ok: true, added: added, skipped: skipped };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 /** スプレッドシートを編集した直後に即反映したいときに実行 */

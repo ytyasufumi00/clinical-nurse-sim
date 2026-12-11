@@ -11,3 +11,9 @@ prototype/
 Thumbs.db
 .DS_Store
 .vscode/
+
+# 外部データセット（ダウンロード物）
+sources/
+
+# 症例の下書き（正解を含む）
+cases_drafts/
