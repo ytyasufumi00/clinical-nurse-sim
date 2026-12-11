@@ -76,7 +76,13 @@
 - 英文を転載せず、事実だけを日本語の症例に再構成し、単位は日本の慣用単位へ換算。論文にない検査値は作らない。外注検査は「結果は後日」とする。解説は論文の治療・転帰に沿う。`source` に PMC URL。
 - 下書きは `cases_drafts/*.json`（Git管理外）→ `python tools/push_cases.py <json>` で GAS の `importCases` へ送る。常に enabled=false・reviewStatus=下書きで入り、ユーザー（腎臓内科専門医）が監修して有効化する。
 - 選定基準：初期治療で正解が決まる／典型的ピットフォールがある／内科・救急・腎臓で教育的価値が高い。外科・画像・皮膚・眼科や病理診断で終わる症例は不向き。
-- 投入済み：Case 4〜9（mcr_5oxoproline, mcr_eudka, mcr_metformin_hd, mcr_ethylene_glycol, mcr_hit, mcr_sulfonylurea）。
+- 投入済み：Case 4〜9（mcr_5oxoproline, mcr_eudka, mcr_metformin_hd, mcr_ethylene_glycol, mcr_hit, mcr_sulfonylurea）、Case 10〜12（wjem_carcinoid_heart, jgim_enktl_lactate, intmed_fibrin_ft4：ソース比較の試作）。
+- ユーザー評価：MedCaseReasoning 由来は「やや難しい」。ホメピゾールは国内で使用可。適応外の薬には「(適応外)」と明記する。
+- ソース比較（PMC の efetch で取得。社内網の SSL 検査のため HTTP は PowerShell で行い、解析は Python）：
+  - WestJEM／CPC-EM の CPC（約45件・全文取得可）：救急外来のよくある主訴が入口で、検査表と Key Teaching Points がある → 中級向き。
+  - Internal Medicine（J-STAGE、症例報告 約555件・全文取得可）：日本の診療に直結するが希少・専門例が多い → 上級。厳選が必要。
+  - JGIM Exercises in Clinical Reasoning（約85件中、全文取得可は1割弱）：推論の質は最高だが診断で終わる例が多い → 上級・少数。
+  - MedCaseReasoning：症例報告ベースで中〜上級。
 
 ## 8. 開発ルール
 - git identity は `ytyasufumi00` / `yt.yasufumi00@gmail.com`（本名・病院メールを混入させない）。
