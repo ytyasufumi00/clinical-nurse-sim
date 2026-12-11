@@ -5,8 +5,25 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="robots" content="noindex, nofollow" />
   <title>Clinical Pearl Sim // 研修医×ナースちゃん診断トレーニング</title>
-  <link rel="stylesheet" href="css/style.css" />
-  <link rel="stylesheet" href="css/doctor.css" />
+  <!-- build:version tools/stamp_version.py が自動生成。手で編集しない -->
+  <link rel="stylesheet" href="css/style.css?v=4935f69c5d" />
+  <script type="importmap">
+  {
+    "imports": {
+      "./js/api.js": "./js/api.js?v=4935f69c5d",
+      "./js/characters.js": "./js/characters.js?v=4935f69c5d",
+      "./js/config.js": "./js/config.js?v=4935f69c5d",
+      "./js/director.js": "./js/director.js?v=4935f69c5d",
+      "./js/lipsync.js": "./js/lipsync.js?v=4935f69c5d",
+      "./js/main.js": "./js/main.js?v=4935f69c5d",
+      "./js/renderers/index.js": "./js/renderers/index.js?v=4935f69c5d",
+      "./js/renderers/svgNurse.js": "./js/renderers/svgNurse.js?v=4935f69c5d",
+      "./js/renderers/svgShion.js": "./js/renderers/svgShion.js?v=4935f69c5d",
+      "./js/voice.js": "./js/voice.js?v=4935f69c5d"
+    }
+  }
+  </script>
+  <!-- /build:version -->
 </head>
 <body>
   <div class="wrap">
@@ -88,7 +105,7 @@
           <select id="voiceSelect" aria-label="読み上げ音声"></select>
           <label><input type="checkbox" id="ttsOn" checked /> 読み上げON</label>
           <label class="rate-ctrl">速さ
-            <input type="range" id="rateRange" min="0.6" max="1.8" step="0.1" value="1" aria-label="読み上げの速さ" />
+            <input type="range" id="rateRange" min="0.6" max="2" step="0.1" value="1" aria-label="読み上げの速さ" />
             <output id="rateValue">1.0×</output>
           </label>
           <button class="btn-sub" id="replayBtn" type="button" title="直前の台詞をもう一度読み上げる">🔁 もう一度</button>
@@ -164,6 +181,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/main.js"></script>
+  <script type="module" src="js/main.js?v=4935f69c5d"></script>
 </body>
 </html>

@@ -10,11 +10,12 @@
 
 const synth = 'speechSynthesis' in window ? window.speechSynthesis : null;
 const CANCEL_GAP_MS = 60;
+const busy = () => !!synth && (synth.speaking || synth.pending);
 
 // 話速・ピッチは各キャラの manifest.json（voice）で決め、全体の速さは画面のスライダーで倍率をかける
 const RATE_KEY = 'cps.rateScale';
 const RATE_MIN = 0.6;
-const RATE_MAX = 1.8;
+const RATE_MAX = 2.0;
 let rateScale = 1;
 try {
   const saved = Number(localStorage.getItem(RATE_KEY));
@@ -83,7 +84,8 @@ export function initVoice(voiceSelectEl) {
 }
 
 export function cancelSpeech() {
-  synth?.cancel();
+  // 何も読んでいないときの cancel() は、直後の読み上げを無音にするブラウザがあるので呼ばない
+  if (busy()) synth.cancel();
 }
 
 export const speechAvailable = !!synth;
@@ -108,8 +110,7 @@ export function effectiveRate(baseRate = 1) {
  */
 export function speak(text, tone, { onStart, onEnd, onBoundary }) {
   if (!synth || !text) return false;
-  synth.cancel();
-  setTimeout(() => {
+  const make = () => {
     if (!voices.length) loadVoices(); // スマホでは音声リストが遅れて届くことがある
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = 'ja-JP';
@@ -117,13 +118,36 @@ export function speak(text, tone, { onStart, onEnd, onBoundary }) {
     utter.pitch = tone?.pitch ?? 1;
     const v = voices[Number(selectEl?.value)];
     if (v) utter.voice = v;
-    utter.onstart = onStart;
+    return utter;
+  };
+  let started = false;
+  let retried = false;
+  const play = utter => {
+    utter.onstart = () => { started = true; onStart(); };
     utter.onend = () => { if (current === utter) current = null; onEnd(); };
-    utter.onerror = utter.onend;
+    utter.onerror = e => {
+      // 取り消しによる中断は「終了」と同じ扱い。それ以外のエラーで未開始なら1回だけやり直す
+      if (!started && !retried && e?.error !== 'interrupted' && e?.error !== 'canceled') return retry();
+      utter.onend();
+    };
     if (onBoundary) utter.onboundary = e => onBoundary(e.charIndex);
     current = utter;
-    synth.resume(); // Android の Chrome で一時停止状態のまま止まることがある
+    if (synth.paused) synth.resume(); // Android の Chrome で一時停止状態のまま止まることがある
     synth.speak(utter);
-  }, CANCEL_GAP_MS);
+  };
+  // 開始前にエラーになったとき：取り消してから作り直して1回だけ再挑戦
+  const retry = () => {
+    if (retried) return;
+    retried = true;
+    current = null;
+    synth.cancel();
+    setTimeout(() => play(make()), CANCEL_GAP_MS);
+  };
+  if (busy()) {
+    synth.cancel();
+    setTimeout(() => play(make()), CANCEL_GAP_MS);
+  } else {
+    play(make()); // 何も読んでいなければすぐ読む（タップ直後なら iPhone でも許可される）
+  }
   return true;
 }

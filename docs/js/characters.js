@@ -6,6 +6,8 @@
 import { RENDERERS } from './renderers/index.js';
 
 const BASE = new URL('../characters/', import.meta.url);
+// index.html の import map で付いたバージョン（?v=）をキャラの CSS にも引き継ぐ（キャッシュ対策）
+const VERSION = new URL(import.meta.url).searchParams.get('v');
 export const AUTO = 'auto';
 
 async function getJson(url) {
@@ -27,7 +29,9 @@ export async function loadCharacters() {
     if (m.css) {
       const link = document.createElement('link');
       link.rel = 'stylesheet';
-      link.href = new URL(m.css, dir).href;
+      const href = new URL(m.css, dir);
+      if (VERSION) href.searchParams.set('v', VERSION);
+      link.href = href.href;
       document.head.appendChild(link);
     }
     return m;
