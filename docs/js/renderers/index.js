@@ -6,7 +6,6 @@
 export const RENDERERS = {
   'svg-nurse': () => import('./svgNurse.js'),
   'svg-shion': () => import('./svgShion.js'),
-  'svg-shion-g': () => import('./svgShionG.js'), // 紫苑先生の別バージョン（Gemini 試作から移植）
   'svg-macho': () => import('./svgMacho.js'),
   'svg-chiriri': () => import('./svgChiriri.js')
 };
