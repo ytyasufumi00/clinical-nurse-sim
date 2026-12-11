@@ -510,6 +510,18 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .pearl-panel.failed .pearl-header { color: #b51f30; }
 #pearlScore { white-space: nowrap; margin-left: 8px; }
 .status-pill { white-space: nowrap; flex-shrink: 0; margin-left: 8px; }
+.diff-badge {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  vertical-align: 1px;
+}
+.diff-easy { background: #e1f6ee; color: #137a56; }
+.diff-mid  { background: #e1f2f9; color: #135f7a; }
+.diff-hard { background: #fde7ec; color: #b4234a; }
 
 .pearl-block {
   background: rgba(255, 255, 255, 0.88);

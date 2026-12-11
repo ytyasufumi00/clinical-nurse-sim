@@ -17,11 +17,15 @@ var CASE_COLUMNS = [
   { key: 'pearlDiagnosis',     note: '【監修済み固定文】確定診断・必須治療' },
   { key: 'pearlPitfall',       note: '【監修済み固定文】ピットフォール解説' },
   { key: 'pearlClinicalPearl', note: '【監修済み固定文】クリニカルパール' },
+  { key: 'difficulty',         note: '難易度（初級／中級／上級）。空欄は中級扱い。ナースちゃんのヒントの出し方が変わる' },
   { key: 'source',             note: '出典（元になった症例報告のURLなど）。プレイヤーには表示しない' },
   { key: 'reviewStatus',       note: '監修状態（下書き／監修済み）。確認したら「監修済み」にして enabled にチェック' }
 ];
 
-var PUBLIC_KEYS = ['id', 'department', 'title', 'patientSummary', 'initialVitals', 'openingLine'];
+var PUBLIC_KEYS = ['id', 'department', 'difficulty', 'title', 'patientSummary', 'initialVitals', 'openingLine'];
+var DIFFICULTIES = ['初級', '中級', '上級'];
+// 管理用 updateCases で書き換えてよい列（監修済みの本文や enabled は書き換えない）
+var UPDATABLE_KEYS = ['difficulty'];
 var REQUIRED_KEYS = ['id', 'title', 'patientSummary', 'openingLine', 'hiddenFacts', 'clearRule', 'pearlDiagnosis'];
 var CACHE_KEY = 'cases_v1';
 
@@ -59,6 +63,7 @@ function loadCases_() {
       c[col.key] = String(row[col.key] == null ? '' : row[col.key]).trim();
     });
     c.hiddenFacts = c.hiddenFacts.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(String);
+    if (DIFFICULTIES.indexOf(c.difficulty) < 0) c.difficulty = '中級';
 
     var missing = REQUIRED_KEYS.filter(function (k) { return k === 'hiddenFacts' ? !c.hiddenFacts.length : !c[k]; });
     if (missing.length) {
@@ -93,24 +98,76 @@ function findCase_(id) {
  * - 同じ id が既にあればスキップ
  * - 見出しに無い列（source / reviewStatus 等）は右端に自動追加
  */
-function importCases_(body) {
+function checkAdminToken_(body) {
   var expected = PropertiesService.getScriptProperties().getProperty('ADMIN_TOKEN');
   if (!expected || String(body.token || '') !== expected) throw new Error('認証に失敗しました');
+}
+
+/** 見出し行を読み、CASE_COLUMNS にあって見出しに無い列を右端に追加して返す */
+function ensureHeader_(sheet) {
+  var lastCol = Math.max(sheet.getLastColumn(), 1);
+  var header = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function (h) { return String(h).trim(); });
+  CASE_COLUMNS.forEach(function (col) {
+    if (header.indexOf(col.key) < 0) {
+      header.push(col.key);
+      sheet.getRange(1, header.length).setValue(col.key).setNote(col.note)
+        .setFontWeight('bold').setBackground('#e1f2f9');
+    }
+  });
+  return header;
+}
+
+/**
+ * 既存症例の一部の列だけを書き換える（管理用。UPDATABLE_KEYS の列のみ）
+ * body.updates: [{ id, fields: { difficulty: '初級' } }]
+ */
+function updateCases_(body) {
+  checkAdminToken_(body);
+  if (!Array.isArray(body.updates) || !body.updates.length) throw new Error('updates が空です');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sheet = getCaseSheet_();
+    var header = ensureHeader_(sheet);
+    var idCol = header.indexOf('id');
+    var lastRow = sheet.getLastRow();
+    var ids = lastRow >= 2 ? sheet.getRange(2, idCol + 1, lastRow - 1, 1).getValues() : [];
+    var rowOf = {};
+    ids.forEach(function (r, i) { var id = String(r[0]).trim(); if (id) rowOf[id] = i + 2; });
+
+    var updated = [], notFound = [], rejected = [];
+    body.updates.forEach(function (u) {
+      var row = rowOf[String(u.id || '').trim()];
+      if (!row) { notFound.push(u.id); return; }
+      Object.keys(u.fields || {}).forEach(function (key) {
+        if (UPDATABLE_KEYS.indexOf(key) < 0) { rejected.push(u.id + '.' + key); return; }
+        var value = String(u.fields[key]);
+        if (key === 'difficulty' && DIFFICULTIES.indexOf(value) < 0) { rejected.push(u.id + '.' + key + '=' + value); return; }
+        sheet.getRange(row, header.indexOf(key) + 1).setValue(value);
+      });
+      updated.push(u.id);
+    });
+    var diffCol = header.indexOf('difficulty') + 1;
+    if (diffCol > 0 && lastRow >= 2) {
+      sheet.getRange(2, diffCol, lastRow - 1, 1).setDataValidation(
+        SpreadsheetApp.newDataValidation().requireValueInList(DIFFICULTIES, true).setAllowInvalid(false).build());
+    }
+    clearCasesCache();
+    return { ok: true, updated: updated, notFound: notFound, rejected: rejected };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function importCases_(body) {
+  checkAdminToken_(body);
   if (!Array.isArray(body.cases) || !body.cases.length) throw new Error('cases が空です');
 
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
     var sheet = getCaseSheet_();
-    var lastCol = Math.max(sheet.getLastColumn(), 1);
-    var header = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function (h) { return String(h).trim(); });
-    CASE_COLUMNS.forEach(function (col) {
-      if (header.indexOf(col.key) < 0) {
-        header.push(col.key);
-        sheet.getRange(1, header.length).setValue(col.key).setNote(col.note)
-          .setFontWeight('bold').setBackground('#e1f2f9');
-      }
-    });
+    var header = ensureHeader_(sheet);
 
     var idCol = header.indexOf('id');
     var lastRow = sheet.getLastRow();

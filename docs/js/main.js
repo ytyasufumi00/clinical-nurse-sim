@@ -47,6 +47,7 @@ const STATUS_LABEL = {
   critical: '状態：急変・危険',
   cleared:  '状態：改善・クリア'
 };
+const DIFF_CLASS = { '初級': 'easy', '中級': 'mid', '上級': 'hard' };
 const EMPTY_FINDINGS = 'まだ追加所見はありません。ナースちゃんに問診・身体診察・検査をオーダーしてみましょう。';
 
 let cases = [];
@@ -149,7 +150,11 @@ function loadCase(idx) {
   Object.assign(state, { history: [], findings: [], turn: 0, pitfalls: 0, busy: false, finished: false });
 
   ui.caseSelect.value = String(idx);
-  ui.caseTitle.textContent = c.title;
+  ui.caseTitle.textContent = '';
+  const badge = document.createElement('span');
+  badge.className = `diff-badge diff-${DIFF_CLASS[c.difficulty] || 'mid'}`;
+  badge.textContent = c.difficulty || '中級';
+  ui.caseTitle.append(badge, c.title);
   ui.patientIntro.textContent = c.patientSummary;
   ui.patientVitals.textContent = c.initialVitals;
   ui.turnBadge.textContent = 'TURN 0';
@@ -288,7 +293,8 @@ async function boot() {
     cases.forEach((c, i) => {
       const opt = document.createElement('option');
       opt.value = String(i);
-      opt.textContent = c.department ? `【${c.department}】${c.title}` : c.title;
+      const tags = [c.difficulty || '中級', c.department].filter(Boolean).join('・');
+      opt.textContent = `【${tags}】${c.title}`;
       ui.caseSelect.appendChild(opt);
     });
     loadCase(0);

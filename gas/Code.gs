@@ -15,6 +15,8 @@ function doPost(e) {
         return jsonOut_(handleChat_(body));
       case 'importCases': // 管理用：症例下書きの一括追加（ADMIN_TOKEN 必須）
         return jsonOut_(importCases_(body));
+      case 'updateCases': // 管理用：難易度など一部の列だけ書き換え（ADMIN_TOKEN 必須）
+        return jsonOut_(updateCases_(body));
       default:
         return jsonOut_({ ok: false, error: '不明な action です' });
     }
