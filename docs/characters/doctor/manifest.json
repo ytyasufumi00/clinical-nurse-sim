@@ -4,8 +4,7 @@
   "logName": "紫苑",
   "badge": "研修医 × 紫苑先生",
   "difficulties": [
-    "中級",
-    "上級"
+    "中級"
   ],
   "renderer": "svg-shion",
   "css": "style.css",

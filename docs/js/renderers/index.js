@@ -5,5 +5,6 @@
 // =========================================================
 export const RENDERERS = {
   'svg-nurse': () => import('./svgNurse.js'),
-  'svg-shion': () => import('./svgShion.js')
+  'svg-shion': () => import('./svgShion.js'),
+  'svg-macho': () => import('./svgMacho.js')
 };

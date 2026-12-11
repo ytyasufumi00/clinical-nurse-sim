@@ -467,7 +467,7 @@ ui.charSelect.addEventListener('change', () => {
   pref = ui.charSelect.value;
   try { localStorage.setItem(PREF_KEY, pref); } catch (_) { /* 保存できなくても続行 */ }
   if (state.caseIdx < 0) {
-    applyCharacter(resolveCharacter(pref, '中級', chars));
+    applyCharacter(pref === AUTO ? resolveCharacter(AUTO, '中級', chars) : pref); // 症例前は選んだ相棒をそのまま見せる
     say(persona().ui.welcome, 'normal');
     return;
   }
@@ -501,7 +501,7 @@ async function boot() {
   if (pref !== AUTO && !chars.has(pref)) pref = AUTO;
   buildCharSelect();
   ui.charSelect.value = pref;
-  applyCharacter(resolveCharacter(pref, '初級', chars));
+  applyCharacter(pref === AUTO ? resolveCharacter(AUTO, '初級', chars) : pref);
   director.setExpression('normal');
   director.playEvent('enter');
   renderFindings();

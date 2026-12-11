@@ -75,6 +75,15 @@ function loadVoices() {
   selectEl.value = keep >= 0 ? String(keep) : (IS_ANDROID ? AUTO_VALUE : '0');
 }
 
+/** 名前に指定の語を含む日本語のローカル音声（Online 以外）を、指定順に探す */
+function preferredVoice(names) {
+  for (const n of names) {
+    const hit = voices.find(x => x.name.includes(n) && !/Online/i.test(x.name) && x.lang.toLowerCase().startsWith('ja'));
+    if (hit) return hit;
+  }
+  return null;
+}
+
 /** 最初のタップ／クリック／キー入力の中で無音の読み上げを1回行い、以後の読み上げを許可させる */
 function unlock() {
   if (unlocked || !synth) return;
@@ -138,7 +147,9 @@ export function speak(text, tone, { onStart, onEnd, onBoundary }) {
     utter.lang = 'ja-JP';
     utter.rate = tone?.rate ?? 1;
     utter.pitch = tone?.pitch ?? 1;
-    const v = voices[Number(selectEl?.value)]; // 「端末の標準音声」(-1) なら undefined → 指定しない
+    let v = voices[Number(selectEl?.value)]; // 「端末の標準音声」(-1) なら undefined → 指定しない
+    // 手動で選んでいなければ、キャラに合う声（男性の声など）を優先。Android は無音化を避けて指定しない
+    if (!userPicked && !IS_ANDROID && tone?.prefer?.length) v = preferredVoice(tone.prefer) || v;
     if (v && v.lang.toLowerCase().startsWith('ja')) utter.voice = v; // 日本語以外の音声は渡さない（無音になる）
     return utter;
   };

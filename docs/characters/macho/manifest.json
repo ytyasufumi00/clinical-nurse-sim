@@ -1,0 +1,82 @@
+{
+  "id": "macho",
+  "name": "獅子堂先生",
+  "logName": "獅子堂",
+  "badge": "研修医 × 獅子堂先生",
+  "difficulties": [
+    "上級"
+  ],
+  "renderer": "svg-macho",
+  "css": "style.css",
+  "hud": "DR.SHISHIDO",
+  "expressions": [
+    "normal",
+    "hint",
+    "worry",
+    "panic",
+    "happy"
+  ],
+  "fallback": {
+    "surprised": "panic",
+    "serious": "worry",
+    "smug": "hint",
+    "excited": "happy"
+  },
+  "voicePrefer": ["Ichiro", "Otoya", "Hattori", "Daichi"],
+  "voice": {
+    "normal": { "rate": 1.12, "pitch": 0.86 },
+    "hint":   { "rate": 1.06, "pitch": 0.9 },
+    "worry":  { "rate": 0.98, "pitch": 0.76 },
+    "panic":  { "rate": 1.3,  "pitch": 0.95 },
+    "happy":  { "rate": 1.22, "pitch": 1.0 }
+  },
+  "ui": {
+    "hudTalking": "熱血指導中！",
+    "hudThinking": "全力で確認中！",
+    "thinking": "よし、結果は俺が全力ダッシュで取ってくる！その間も考え続けろ、止まるなよ！",
+    "opening": "よォし、来たな研修医！ナースからの申し送りだ。「{openingLine}」……さあ、ここからが勝負だ！どこから攻める！？",
+    "errorReply": "ぬおっ、システムがへばったようだ（{message}）！もう一回、気合いを入れて頼む！",
+    "loadError": "症例データが読み込めん（{message}）！",
+    "fallbackReply": "確認してきたぞ！",
+    "clearedTitle": "🎉 診断・治療クリア！最高の仕事だ、ナイスファイト！",
+    "failedTitle": "🚨 禁忌・ピットフォールにより処置中断",
+    "welcome": "待ってたぞ、研修医！今日も全力で難しい症例に挑もう！準備はいいか！？",
+    "giveupTitle": "🏳️ ギブアップ……悔しさは明日の力になる！",
+    "giveupLine": "よし、今回はここまでだ！解説をしっかり読み込め！この悔しさをバネに、次は必ず勝つぞ！"
+  },
+  "cutin": {
+    "pitfall": "待てェェェッ！！",
+    "clear": "ナイス診断ッ！！",
+    "fail": "まだだ、立ち上がれ！",
+    "giveup": "次こそ勝つぞ！"
+  },
+  "demo": [
+    {
+      "expr": "normal",
+      "text": "おう、来たか研修医！上級の症例は手強いぞ。だが大丈夫だ、一緒に一歩ずつ攻めていこう！"
+    },
+    {
+      "expr": "hint",
+      "text": "いいか、ヒントは一つだけだ！内服薬の確認、ここを外すなよ！グッ！"
+    },
+    {
+      "expr": "worry",
+      "text": "ムムッ……その推論、まだ詰めが甘いぞ！鑑別をもう一度並べ直してみろ！"
+    },
+    {
+      "expr": "worry",
+      "intensity": 2,
+      "text": "ぬうう……同じところでつまずいてるぞ！落ち着け、深呼吸だ！"
+    },
+    {
+      "expr": "panic",
+      "text": "待てッ！そのオーダーは危険だ！患者さんを守るのが俺たちの仕事だろう！",
+      "event": "pitfall"
+    },
+    {
+      "expr": "happy",
+      "text": "うおおおッ、完璧だ！見事な診断と治療だ！最高だぞ、研修医！",
+      "event": "clear"
+    }
+  ]
+}

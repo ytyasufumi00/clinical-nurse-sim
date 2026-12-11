@@ -111,7 +111,7 @@ export function createDirector(stage) {
       stopSpeech();
       const token = speechToken;
       const base = ch.voice?.[emotion] || ch.voice?.normal || { rate: 1, pitch: 1 };
-      const tone = { rate: effectiveRate(base.rate), pitch: base.pitch }; // 画面の速度スライダーを反映
+      const tone = { rate: effectiveRate(base.rate), pitch: base.pitch, prefer: ch.voicePrefer }; // prefer：キャラに合う声の名前（あれば優先） // 画面の速度スライダーを反映
       const alive = () => token === speechToken;
 
       const begin = () => {

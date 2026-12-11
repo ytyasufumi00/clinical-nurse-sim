@@ -49,7 +49,7 @@ export function resolveCharacter(pref, difficulty, chars) {
   const diff = difficulty || '中級';
   const can = id => chars.get(id)?.difficulties.includes(diff);
   if (pref !== AUTO && can(pref)) return pref;
-  if (pref !== AUTO) return 'nurse';
+  // 指定キャラが担当外の難易度なら、おまかせと同じ選び方をする（GAS の resolveCharacter_ と同じ）
   // おまかせ：その難易度を担当できる中で、いちばん「専門的な」相棒（担当難易度が少ない方）
   const candidates = [...chars.values()].filter(m => m.difficulties.includes(diff));
   candidates.sort((a, b) => a.difficulties.length - b.difficulties.length);
