@@ -71,6 +71,13 @@
 - `gas/SeedCases.gs` と `prototype/` は正解を含むため .gitignore 済み。
 - アクセス制限なし（ユーザー判断）。URL 共有で運用する。
 
-## 7. 開発ルール
+## 7. 症例の追加フロー（2026-12-11 確立）
+- 題材：MedCaseReasoning（Hugging Face `zou-lab/MedCaseReasoning`、PMC症例報告ベース、データセットはMIT／元論文の著作権は個別）。`sources/` にダウンロード（Git管理外）。
+- 英文を転載せず、事実だけを日本語の症例に再構成し、単位は日本の慣用単位へ換算。論文にない検査値は作らない。外注検査は「結果は後日」とする。解説は論文の治療・転帰に沿う。`source` に PMC URL。
+- 下書きは `cases_drafts/*.json`（Git管理外）→ `python tools/push_cases.py <json>` で GAS の `importCases` へ送る。常に enabled=false・reviewStatus=下書きで入り、ユーザー（腎臓内科専門医）が監修して有効化する。
+- 選定基準：初期治療で正解が決まる／典型的ピットフォールがある／内科・救急・腎臓で教育的価値が高い。外科・画像・皮膚・眼科や病理診断で終わる症例は不向き。
+- 投入済み：Case 4〜9（mcr_5oxoproline, mcr_eudka, mcr_metformin_hd, mcr_ethylene_glycol, mcr_hit, mcr_sulfonylurea）。
+
+## 8. 開発ルール
 - git identity は `ytyasufumi00` / `yt.yasufumi00@gmail.com`（本名・病院メールを混入させない）。
 - やりとりは日本語で行う。
