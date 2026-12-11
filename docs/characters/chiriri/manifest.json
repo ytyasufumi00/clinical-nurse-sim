@@ -1,0 +1,62 @@
+{
+  "id": "chiriri",
+  "name": "チリリ",
+  "logName": "チリリ",
+  "badge": "研修医 × 見習いナースのチリリ",
+  "difficulties": [
+    "初級"
+  ],
+  "appearWhen": {
+    "caseNoMultipleOf": 3
+  },
+  "renderer": "svg-chiriri",
+  "css": "style.css",
+  "hud": "NURSE CHIRIRI",
+  "cry": "chiriri",
+  "expressions": [
+    "normal",
+    "hint",
+    "worry",
+    "panic",
+    "happy"
+  ],
+  "fallback": {
+    "surprised": "panic",
+    "serious": "worry",
+    "smug": "hint"
+  },
+  "voice": {
+    "normal": { "rate": 1.08, "pitch": 1.45 },
+    "hint":   { "rate": 1.1,  "pitch": 1.5 },
+    "worry":  { "rate": 0.98, "pitch": 1.3 },
+    "panic":  { "rate": 1.22, "pitch": 1.6 },
+    "happy":  { "rate": 1.12, "pitch": 1.6 }
+  },
+  "ui": {
+    "hudTalking": "報告中チリ",
+    "hudThinking": "確認中…",
+    "thinking": "チリッ、すぐ確認してきます！ちょっと待っててくださいね！",
+    "opening": "チリリッ！見習いナースのチリリです！先生、申し送りです。「{openingLine}」……どこから確認しましょう？",
+    "errorReply": "チリ…通信がうまくいかなかったみたいです（{message}）。もう一度お願いします！",
+    "loadError": "症例データが読み込めませんでした（{message}）",
+    "fallbackReply": "確認してきました！",
+    "clearedTitle": "🎉 診断・治療クリア！チリリーン！",
+    "failedTitle": "🚨 禁忌・ピットフォールにより処置中断",
+    "welcome": "チリリッ！見習いナースのチリリです。一緒にがんばりましょう、先生！",
+    "giveupTitle": "🏳️ ギブアップ……解説で一緒に復習しましょう！",
+    "giveupLine": "チリ…今回はここまでですね。解説を一緒に読んで、次の症例でリベンジしましょう！"
+  },
+  "cutin": {
+    "pitfall": "ビリッ！ストップです！",
+    "clear": "チリリーン！大正解！",
+    "fail": "チリ……処置中断です",
+    "giveup": "一緒に復習しましょう！"
+  },
+  "demo": [
+    { "expr": "normal", "text": "チリリッ！見習いナースのチリリです。先生、今日もよろしくお願いします！" },
+    { "expr": "hint", "text": "ひらめきました！先生、内服薬をもう一度確認してみませんか？" },
+    { "expr": "worry", "text": "チリ…患者さんの意識が少しぼんやりしてきました。早めに方針を決めましょう…" },
+    { "expr": "panic", "text": "ビリッ！ストップです先生！そのオーダーは危険です、もう一度考えてください！", "event": "pitfall" },
+    { "expr": "happy", "text": "チリリーン！さすが先生、完璧な診断と治療です！", "event": "clear" }
+  ]
+}

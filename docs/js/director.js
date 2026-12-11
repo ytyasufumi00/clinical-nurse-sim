@@ -8,6 +8,7 @@
 // =========================================================
 import { createLipSync } from './lipsync.js';
 import { speak, cancelSpeech, speechAvailable, effectiveRate } from './voice.js';
+import { playCry, playZap } from './cry.js';
 
 const EVENT_MS = { enter: 1100, pitfall: 1500, clear: 1900, fail: 2100, giveup: 1900 };
 const START_TIMEOUT_MS = 1500;   // 読み上げの onstart が来ないブラウザ対策
@@ -26,7 +27,7 @@ export function createDirector(stage) {
   let thinking = false;
   let idleText = '待機中';
   let speechToken = 0;
-  const timers = { event: 0, cutin: 0, start: 0, end: 0 };
+  const timers = { event: 0, cutin: 0, start: 0, end: 0, cry: 0 };
   const lip = createLipSync((level, vowel) => r?.setMouth(level, vowel));
 
   function swapClass(prefix, next) {
@@ -59,6 +60,8 @@ export function createDirector(stage) {
 
   function stopSpeech() {
     speechToken++;
+    clearTimeout(timers.cry);
+    stage.classList.remove('crying');
     cancelSpeech();
     endTalking();
   }
@@ -134,18 +137,31 @@ export function createDirector(stage) {
       };
       const finish = () => { if (alive()) endTalking(); };
 
-      const spoken = tts && speechAvailable && speak(text, tone, {
-        onStart: begin,
-        onEnd: finish,
-        onBoundary: i => alive() && lip.sync(i)
-      });
-      if (spoken) {
-        timers.start = setTimeout(begin, START_TIMEOUT_MS);
+      const go = () => {
+        if (!alive()) return;
+        stage.classList.remove('crying');
+        const spoken = tts && speechAvailable && speak(text, tone, {
+          onStart: begin,
+          onEnd: finish,
+          onBoundary: i => alive() && lip.sync(i)
+        });
+        if (spoken) {
+          timers.start = setTimeout(begin, START_TIMEOUT_MS);
+        } else {
+          // 読み上げなし：見積もった長さだけ口パクする
+          begin();
+          clearTimeout(timers.end);
+          timers.end = setTimeout(finish, lip.duration() + 150);
+        }
+      };
+
+      // マスコット（manifest の cry あり）は、台詞の前に短く鳴いてから話す（読み上げ ON のときだけ）
+      const cryMs = tts && ch.cry ? playCry(ch.cry, resolveExpr(emotion)) : 0;
+      if (cryMs > 0) {
+        stage.classList.add('crying');
+        timers.cry = setTimeout(go, cryMs + 40);
       } else {
-        // 読み上げなし：見積もった長さだけ口パクする
-        begin();
-        clearTimeout(timers.end);
-        timers.end = setTimeout(finish, lip.duration() + 150);
+        go();
       }
     },
 
@@ -160,6 +176,7 @@ export function createDirector(stage) {
       stage.classList.add(`ev-${name}`);
       timers.event = setTimeout(() => stage.classList.remove(`ev-${name}`), ms);
       r.playEvent?.(name);
+      if (name === 'pitfall' && ch.cry) playZap(); // マスコットは放電音
 
       const line = ch.cutin?.[name];
       if (line && name !== 'enter') {

@@ -216,7 +216,7 @@ function loadCase(idx, { intro = false } = {}) {
   ui.startScreen.classList.remove('show');
   director.stopSpeech();
   director.setThinking(false);
-  applyCharacter(resolveCharacter(pref, c.difficulty, chars), { reroll: true }); // 見た目違いがあれば症例ごとに選び直す
+  applyCharacter(resolveCharacter(pref, c, chars), { reroll: true }); // 見た目違いがあれば症例ごとに選び直す
 
   Object.assign(state, { history: [], findings: [], turn: 0, pitfalls: 0, worryStreak: 0, busy: false, finished: false });
 

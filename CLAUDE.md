@@ -63,6 +63,12 @@
 - **声:** manifest の `voicePrefer`（Ichiro / Otoya / Hattori / Daichi）に一致する男性のローカル音声があれば優先（手動で音声を選んだとき・Android では使わない）。ピッチは低め。
 - **実装:** `docs/characters/macho/`（manifest.json・style.css）＋ `js/renderers/svgMacho.js`（腕は太線の2回描きで生成する関数あり）。
 
+### 4b-3. チリリ（電気ハリネズミの見習いナース、2026-12-11 追加）
+- **経緯:** ユーザーが Gemini で作った「ピカチュウナース」案をもとに依頼されたが、ピカチュウは他社の著作物・商標で、Public リポジトリ・公開サイトなので、似せたものは作らないと説明し、オリジナルの電気ハリネズミに置き換えた（ユーザー了承済み）。黄色・赤い丸ほっぺ・先の黒い長耳・ギザギザ尻尾など、既存キャラを連想させる要素は使わない。
+- **見た目:** ラベンダーグレーの針の先が静電気で水色に光る、まんまるのハリネズミ。ナースキャップ・エプロン・体温計。panic で針が逆立って放電、worry で針がしぼんで汗、hint で手を挙げて「！」、happy で両手を上げてキラキラ。
+- **出現:** 初級のみ。おまかせのとき、症例タイトル「Case N」の N が3の倍数の初級症例で出る（manifest の `appearWhen.caseNoMultipleOf`、GAS は `caseNoMultipleOf`）。指名すれば初級のどの症例でも出る。
+- **鳴き声:** `js/cry.js`（Web Audio で合成、音声ファイルなし）。manifest の `cry` があるキャラは台詞の前に短く鳴いてから読み上げ（読み上げ OFF では鳴かない）、pitfall 演出で放電音。
+
 ### 4c. 相棒キャラの構成（Phase 1、2026-12-11 実装）
 - **キャラ定義:** `docs/characters/<id>/manifest.json`（名前・担当難易度・描画方式・表情一覧と代替表 fallback・声色 voice・画面文言 ui・カットイン台詞 cutin・デモ台詞）。一覧は `docs/characters/index.json`。
 - **描画モジュール:** `js/renderers/`（共通仕様は同フォルダの README.md：mount / unmount / setExpression / setTalking / setMouth / playEvent）。登録表 `renderers/index.js`。Phase 2 の差分画像方式はここに `sprite` を足す。

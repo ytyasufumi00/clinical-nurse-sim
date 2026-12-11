@@ -1,0 +1,184 @@
+/* =========================================================
+   チリリ（電気ハリネズミの見習いナース）のステージ・表情・アニメーション
+   .stage.char-chiriri のときだけ効く。表情は .stage.expr-*、単発演出は .stage.ev-*
+   ========================================================= */
+
+svg#chiriri { width: 260px; height: 243px; overflow: visible; transform-origin: 50% 100%; }
+
+/* ---- ステージ（やさしいミント〜ラベンダー） ---- */
+.stage.char-chiriri {
+  background: radial-gradient(ellipse at 50% 35%, #f6fffd 0%, #dff4f6 55%, #cfd8f2 100%);
+  border-color: #9fcfe0;
+  transition: background 0.3s, border-color 0.25s, box-shadow 0.25s;
+}
+.stage.char-chiriri.speaking { border-color: #2bb3e6; box-shadow: 0 0 18px rgba(43, 179, 230, 0.3); }
+.stage.char-chiriri.expr-worry { background: radial-gradient(ellipse at 50% 35%, #eef2f7 0%, #d5dde8 80%); border-color: #8ea4b8; }
+.stage.char-chiriri.expr-panic {
+  background: radial-gradient(ellipse at 50% 38%, #26345a 0%, #101628 82%);
+  border-color: #5fd8ff;
+  animation: cShock 0.22s infinite alternate;
+}
+.stage.char-chiriri.expr-happy {
+  background: radial-gradient(ellipse at 50% 35%, #fffdf2 0%, #e4f8ff 55%, #ffe3ef 100%);
+  border-color: #ff9cc0;
+  box-shadow: 0 0 22px rgba(255, 156, 192, 0.32);
+}
+@keyframes cShock {
+  from { box-shadow: inset 0 0 14px rgba(95, 216, 255, 0.25), 0 0 12px rgba(95, 216, 255, 0.3); }
+  to   { box-shadow: inset 0 0 46px rgba(95, 216, 255, 0.6), 0 0 24px rgba(95, 216, 255, 0.55); }
+}
+.stage.char-chiriri .hud-state, .stage.char-chiriri .turn-badge { background: rgba(255, 255, 255, 0.88); color: #2a7fa6; border-color: #9fcfe0; }
+.stage.char-chiriri.expr-panic .hud-state { background: #0f1b33; color: #8fe6ff; border-color: #5fd8ff; }
+.stage.char-chiriri .speech-bubble { border-color: #9fcfe0; }
+.stage.char-chiriri.expr-panic .speech-bubble { border-color: #2bb3e6; }
+
+/* ---- 体の動き（ころころ・ぴょこぴょこ） ---- */
+#cRoot {
+  transform-box: view-box;
+  transform-origin: 150px 272px;
+  animation: cBreathe 2.6s infinite ease-in-out;
+}
+@keyframes cBreathe {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  50%      { transform: translateY(-3px) scale(1.01, 1.025); }
+}
+.stage.char-chiriri.speaking #cRoot { animation: cBounce 0.3s infinite ease-in-out alternate; }
+.stage.char-chiriri.expr-panic #cRoot { animation: cShake 0.1s infinite linear; }
+.stage.char-chiriri.expr-happy #cRoot { animation: cHop 0.42s infinite ease-in-out alternate; }
+/* 鳴き声の瞬間にぴょこんと跳ねる */
+.stage.char-chiriri.crying #cRoot { animation: cChirp 0.28s ease-out; }
+@keyframes cBounce {
+  from { transform: translateY(0) scale(1, 1); }
+  to   { transform: translateY(-6px) scale(0.98, 1.03); }
+}
+@keyframes cShake {
+  0%   { transform: translate(0, 0); }
+  25%  { transform: translate(-3px, 1.5px); }
+  50%  { transform: translate(3px, -1.5px); }
+  75%  { transform: translate(-2px, -2px); }
+  100% { transform: translate(2px, 2px); }
+}
+@keyframes cHop {
+  from { transform: translateY(0) rotate(-2deg); }
+  to   { transform: translateY(-14px) rotate(2deg); }
+}
+@keyframes cChirp {
+  0%   { transform: translateY(0) scale(1, 1); }
+  40%  { transform: translateY(-10px) scale(0.94, 1.08); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+
+/* 頭の傾き */
+#cHeadTilt { transform-box: view-box; transform-origin: 150px 180px; transition: transform 0.3s cubic-bezier(0.3, 1.5, 0.5, 1); }
+.stage.char-chiriri.thinking #cHeadTilt { transform: rotate(-7deg); }
+.stage.char-chiriri.expr-hint #cHeadTilt { transform: rotate(8deg); }
+.stage.char-chiriri.expr-worry #cHeadTilt { transform: rotate(-5deg) translateY(4px); }
+#cHead { transform-box: view-box; transform-origin: 150px 180px; }
+.stage.char-chiriri.speaking #cHead { animation: cTalkHead 0.4s infinite ease-in-out alternate; }
+@keyframes cTalkHead {
+  from { transform: rotate(-2.5deg); }
+  to   { transform: rotate(2.5deg); }
+}
+
+/* 耳がときどきぴくっ */
+.c-earL, .c-earR { transform-box: fill-box; transform-origin: 50% 90%; animation: cEar 3.2s infinite ease-in-out; }
+.c-earR { animation-delay: -1.6s; }
+@keyframes cEar {
+  0%, 86%, 100% { transform: rotate(0); }
+  91% { transform: rotate(-14deg); }
+  96% { transform: rotate(6deg); }
+}
+
+/* ---- 針：ふだんはふんわり、worry でしぼみ、panic で逆立つ ---- */
+#cSpines { transform-box: view-box; transform-origin: 150px 150px; transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.stage.char-chiriri.expr-worry #cSpines { transform: scale(0.92) translateY(6px); }
+.stage.char-chiriri.expr-panic #cSpines { transform: scale(1.12); }
+.stage.char-chiriri.expr-happy #cSpines { animation: cFluff 0.42s infinite ease-in-out alternate; }
+@keyframes cFluff {
+  from { transform: scale(1); }
+  to   { transform: scale(1.05); }
+}
+/* 針の先の静電気 */
+.c-tip { transform-box: fill-box; transform-origin: center; animation: cTip 1.2s infinite ease-in-out; opacity: 0.55; }
+@keyframes cTip {
+  0%, 100% { transform: scale(0.7); opacity: 0.35; }
+  50%      { transform: scale(1.25); opacity: 0.95; }
+}
+.stage.char-chiriri.expr-worry .c-tip { animation-duration: 2.6s; opacity: 0.2; }
+.stage.char-chiriri.expr-panic .c-tip { animation-duration: 0.18s; }
+.stage.char-chiriri.int-2.expr-panic .c-tip { transform: scale(1.6); }
+.stage.char-chiriri.expr-happy .c-tip { animation-duration: 0.6s; }
+
+/* ---- 腕のポーズ ---- */
+.c-arm { display: none; }
+.stage.char-chiriri .c-arm-rest { display: inline; }
+.stage.char-chiriri.expr-hint .c-arm-rest,
+.stage.char-chiriri.expr-panic .c-arm-rest,
+.stage.char-chiriri.expr-happy .c-arm-rest { display: none; }
+.stage.char-chiriri.expr-hint .c-arm-up { display: inline; }
+.stage.char-chiriri.expr-panic .c-arm-cheer,
+.stage.char-chiriri.expr-happy .c-arm-cheer { display: inline; }
+.c-arm-up, .c-arm-cheer { transform-box: view-box; transform-origin: 150px 200px; animation: cWave 0.5s infinite ease-in-out alternate; }
+@keyframes cWave {
+  from { transform: translateY(0); }
+  to   { transform: translateY(-4px); }
+}
+
+/* ---- エフェクト ---- */
+.c-sparks { display: none; }
+.stage.char-chiriri.expr-panic .c-sparks { display: inline; }
+.c-sparks g { animation: cBolt 0.18s infinite alternate; }
+.c-sparks g:nth-child(2n) { animation-delay: 0.07s; }
+.c-sparks g:nth-child(3n) { animation-delay: 0.12s; }
+@keyframes cBolt {
+  from { opacity: 0.2; }
+  to   { opacity: 1; }
+}
+.c-stars { display: none; }
+.stage.char-chiriri.expr-happy .c-stars { display: inline; }
+.c-stars path { transform-box: fill-box; transform-origin: center; animation: cStar 1s infinite alternate ease-in-out; }
+.c-stars path:nth-child(2) { animation-delay: 0.25s; }
+.c-stars path:nth-child(3) { animation-delay: 0.5s; }
+.c-stars path:nth-child(4) { animation-delay: 0.75s; }
+@keyframes cStar {
+  from { transform: scale(0.7) rotate(-10deg); opacity: 0.6; }
+  to   { transform: scale(1.25) rotate(25deg); opacity: 1; }
+}
+.c-sweat { display: none; }
+.stage.char-chiriri.expr-worry .c-sweat { display: inline; animation: cSweat 1.4s infinite ease-in; }
+@keyframes cSweat {
+  0%   { transform: translate(206px, 112px); opacity: 0; }
+  20%  { opacity: 1; }
+  100% { transform: translate(206px, 130px); opacity: 0; }
+}
+.c-idea { display: none; }
+.stage.char-chiriri.expr-hint .c-idea { display: inline; animation: cIdea 0.6s infinite alternate ease-in-out; }
+@keyframes cIdea {
+  from { transform: translate(226px, 62px) scale(0.92); }
+  to   { transform: translate(226px, 56px) scale(1.08); }
+}
+.c-blush { transition: opacity 0.3s; }
+.stage.char-chiriri.expr-happy .c-blush { opacity: 1; }
+.stage.char-chiriri.expr-worry .c-blush { opacity: 0.3; }
+.c-dots { display: none; }
+.stage.char-chiriri.thinking .c-dots { display: inline; }
+.c-dots circle { animation: cDot 0.8s infinite ease-in-out; }
+.c-dots circle:nth-child(2) { animation-delay: 0.13s; }
+.c-dots circle:nth-child(3) { animation-delay: 0.26s; }
+@keyframes cDot {
+  0%, 100% { opacity: 0.25; transform: translateY(0); }
+  50%      { opacity: 1; transform: translateY(-4px); }
+}
+
+/* ---- 単発演出の色 ---- */
+.stage.char-chiriri .cutin.pitfall { background: linear-gradient(90deg, #0f1b33, #2bb3e6 50%, #0f1b33); color: #fff; }
+.stage.char-chiriri .cutin.clear { background: linear-gradient(90deg, #7fe0ff, #fff6c9 50%, #ffc6e0); color: #24546e; }
+.stage.char-chiriri.ev-pitfall::after { background: rgba(140, 230, 255, 0.6); }
+
+@media (max-width: 820px) {
+  svg#chiriri { width: 196px; height: 183px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #cRoot, #cHead, .c-earL, .c-earR, #cSpines, .c-tip, .c-arm-up, .c-arm-cheer, .c-sparks g,
+  .c-stars path, .c-sweat, .c-idea, .c-dots circle, .stage.char-chiriri.expr-panic { animation: none !important; }
+}

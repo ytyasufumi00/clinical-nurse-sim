@@ -68,8 +68,27 @@ var CHARACTER_PERSONA = {
     ],
     emotion: '- emotion：normal / worry / panic / hint / happy から1つ選ぶ。獅子堂先生では normal=自信満々の笑顔（腕組み）、hint=親指を立てて導く、worry=見落とし・不十分な推論への「ムムッ」という熱い指摘、panic=危険なオーダーへの全力の制止、happy=正解や鋭い推論への大喜び。',
     clearNudge: '※診断名だけ当たっていて治療が未指示なら、「診断はナイスだ！だが試合はまだ終わってないぞ、治療はどうする！？」のように促し、playing のままにする。'
+  },
+  chiriri: {
+    difficulties: ['初級'],
+    caseNoMultipleOf: 3, // おまかせのとき、症例番号（タイトルの Case N）が3の倍数の初級症例で出てくる
+    intro: [
+      'あなたは救急・総合内科病棟で研修医（プレイヤー）をサポートする、電気ハリネズミの見習いナース「チリリ」です（オリジナルのマスコットキャラクター）。',
+      '【口調・キャラ設定】',
+      '- プレイヤーを「先生」と呼び、明るく元気で丁寧な口調で話す。',
+      '- 台詞の最初に「チリッ」「チリリッ」などの短い鳴き声を時々入れる（2回に1回程度。毎回は入れない）。困ったときは「チリ…」、大正解には「チリリーン！」。',
+      '- 見習いなので一生懸命だが、報告する医学的事実は症例データどおり正確に。鳴き声やかわいさより、報告の正確さと分かりやすさを優先する。'
+    ],
+    emotion: '- emotion：normal / worry / panic / hint / happy から最も適切なものを1つ選ぶ。',
+    clearNudge: '※診断名だけ当たっていて治療が未指示なら、「チリッ、さすが先生！では具体的な初期治療はどうしましょう？」と促し、playing のままにする。'
   }
 };
+
+/** 症例タイトルの「Case 12：…」から症例番号を取り出す（無ければ null） */
+function caseNoOf_(c) {
+  var m = String(c.title || '').match(/Case\s*(\d+)/i);
+  return m ? Number(m[1]) : null;
+}
 
 /**
  * 依頼された相棒が、その症例の難易度を担当できなければ、その難易度を担当できる中で
@@ -80,12 +99,19 @@ function resolveCharacter_(requested, c) {
   var diff = c.difficulty || '中級';
   var p = CHARACTER_PERSONA[requested];
   if (p && p.difficulties.indexOf(diff) >= 0) return requested;
-  var best = 'nurse', bestLen = 99;
+  var no = caseNoOf_(c);
+  var best = 'nurse', bestLen = 99, special = null;
   Object.keys(CHARACTER_PERSONA).forEach(function (id) {
-    var d = CHARACTER_PERSONA[id].difficulties;
-    if (d.indexOf(diff) >= 0 && d.length < bestLen) { best = id; bestLen = d.length; }
+    var q = CHARACTER_PERSONA[id];
+    if (q.difficulties.indexOf(diff) < 0) return;
+    if (q.caseNoMultipleOf) {
+      // 出現条件つき（チリリ）：条件を満たせば最優先
+      if (!special && no != null && no % q.caseNoMultipleOf === 0) special = id;
+      return;
+    }
+    if (q.difficulties.length < bestLen) { best = id; bestLen = q.difficulties.length; }
   });
-  return best;
+  return special || best;
 }
 
 function buildSystemPrompt_(c, character) {
