@@ -8,23 +8,7 @@
 const synth = 'speechSynthesis' in window ? window.speechSynthesis : null;
 const CANCEL_GAP_MS = 60;
 
-// 相棒・感情ごとの話速・ピッチ
-const TONES = {
-  nurse: {
-    panic:  { rate: 1.22, pitch: 1.32 },
-    worry:  { rate: 0.98, pitch: 1.05 },
-    happy:  { rate: 1.10, pitch: 1.28 },
-    normal: { rate: 1.06, pitch: 1.18 }
-  },
-  // 紫苑先生：落ち着いた低め。ヤンデレ顔（worry）はゆっくり低く、激昂（panic）は速く鋭く
-  doctor: {
-    panic:  { rate: 1.12, pitch: 0.92 },
-    worry:  { rate: 0.86, pitch: 0.80 },
-    hint:   { rate: 0.94, pitch: 0.98 },
-    happy:  { rate: 1.02, pitch: 1.14 },
-    normal: { rate: 0.98, pitch: 1.00 }
-  }
-};
+// 話速・ピッチは各キャラの manifest.json（voice）で決める
 
 let voices = [];
 let selectEl = null;
@@ -74,31 +58,29 @@ export function cancelSpeech() {
   synth?.cancel();
 }
 
+export const speechAvailable = !!synth;
+
 /**
- * 読み上げる。読み上げ不可・OFF のときも onStart/onEnd は呼ぶ（口パクだけ動かす）
+ * 読み上げる。読めない（非対応・空文字）ときは false を返し、何も呼ばない
  * @param {string} text
- * @param {string} emotion
- * @param {{enabled:boolean, character?:string, onStart:Function, onEnd:Function}} opts
+ * @param {{rate:number, pitch:number}} tone
+ * @param {{onStart:Function, onEnd:Function, onBoundary?:(charIndex:number)=>void}} cb
  */
-export function speak(text, emotion, { enabled, character = 'nurse', onStart, onEnd }) {
-  if (!enabled || !synth || !text) {
-    onStart();
-    setTimeout(onEnd, Math.min(4000, 600 + text.length * 70));
-    return;
-  }
+export function speak(text, tone, { onStart, onEnd, onBoundary }) {
+  if (!synth || !text) return false;
   synth.cancel();
   setTimeout(() => {
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = 'ja-JP';
-    const table = TONES[character] || TONES.nurse;
-    const tone = table[emotion] || table.normal;
-    utter.rate = tone.rate;
-    utter.pitch = tone.pitch;
+    utter.rate = tone?.rate ?? 1;
+    utter.pitch = tone?.pitch ?? 1;
     const v = voices[Number(selectEl?.value)];
     if (v) utter.voice = v;
     utter.onstart = onStart;
     utter.onend = onEnd;
     utter.onerror = onEnd;
+    if (onBoundary) utter.onboundary = e => onBoundary(e.charIndex);
     synth.speak(utter);
   }, CANCEL_GAP_MS);
+  return true;
 }

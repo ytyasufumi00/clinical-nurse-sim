@@ -1,9 +1,9 @@
 // =========================================================
-// 紫苑先生（ヤンデレ上級女医）描画（SVG 版）
-// createNurse() と同じメソッドを持つ。main.js は相棒に応じて使い分ける。
-// 表情の見た目は css/doctor.css が .stage.expr-* と .stage.char-doctor で切り替える
+// 紫苑先生（ヤンデレ上級女医・SVG 版）の描画モジュール
+// 描画モジュールの共通仕様は js/renderers/README.md を参照
+// 表情・強さ・単発演出の見た目は characters/doctor/style.css が
+// .stage.expr-* / .stage.int-* / .stage.ev-* で切り替える
 // =========================================================
-import { EXPRESSIONS } from './nurse.js';
 
 // 表情ごとの眉・閉じた口（SVG path）
 const FACE = {
@@ -46,7 +46,7 @@ const STRANDS_BANGS = [
 ].map(d => `<path d="${d}" />`).join('');
 
 const SVG = `
-<svg id="doctor" viewBox="0 0 300 280" aria-label="紫苑先生">
+<svg id="doctor" class="char-svg" viewBox="0 0 300 280" aria-label="紫苑先生">
   <defs>
     <linearGradient id="dHair" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#3d2d5c" />
@@ -276,88 +276,64 @@ const SVG = `
   </g>
 </svg>`;
 
-export function createDoctor(stage) {
-  stage.querySelector('#nurse').insertAdjacentHTML('afterend', SVG);
-  const svg = stage.querySelector('#doctor');
-  const $ = id => svg.querySelector(`#${id}`);
-  const browL = $('dBrowL');
-  const browR = $('dBrowR');
-  const mouthIdle = $('dMouthIdle');
-  const mouthTalk = $('dMouthTalk');
-  const mouthOuter = $('dMouthOuter');
-  const mouthTongue = $('dMouthTongue');
-  const hud = stage.querySelector('#hudState');
-  const PREFIX = 'DR.SHION // ';
+// 母音ごとの口の横幅（rx）。大人っぽく控えめに開く
+const MOUTH_RX = { a: 6.2, i: 7, u: 3.8, e: 6.6, o: 4.6, n: 4.5, '': 4.5 };
 
+export function create() {
+  let svg = null;
+  let parts = {};
   let current = 'normal';
-  let mouthTimer = null;
-  let idleHud = PREFIX + '待機中';
-  const isActive = () => stage.classList.contains('char-doctor');
+  let blinkTimer = 0;
 
-  // まばたき（目を縦に潰す。激昂・ウインク中はしない）
-  (function scheduleBlink() {
-    setTimeout(() => {
-      if (isActive() && current !== 'panic' && current !== 'hint') {
-        svg.classList.add('blink');
-        setTimeout(() => svg.classList.remove('blink'), 130);
-        // ときどき二度まばたき
-        if (Math.random() < 0.25) {
-          setTimeout(() => svg.classList.add('blink'), 260);
-          setTimeout(() => svg.classList.remove('blink'), 390);
-        }
+  // まばたき（目を縦に潰す。激昂・ウインク中はしない。ときどき二度まばたき）
+  function blinkOnce(delay) {
+    setTimeout(() => svg?.classList.add('blink'), delay);
+    setTimeout(() => svg?.classList.remove('blink'), delay + 130);
+  }
+  function scheduleBlink() {
+    blinkTimer = setTimeout(() => {
+      if (current !== 'panic' && current !== 'hint') {
+        blinkOnce(0);
+        if (Math.random() < 0.25) blinkOnce(260);
       }
       scheduleBlink();
     }, 2600 + Math.random() * 3400);
-  })();
-
-  function setExpression(expr) {
-    current = EXPRESSIONS.includes(expr) ? expr : 'normal';
-    EXPRESSIONS.forEach(e => stage.classList.remove(`expr-${e}`));
-    stage.classList.add(`expr-${current}`);
-    const face = FACE[current];
-    browL.setAttribute('d', face.browL);
-    browR.setAttribute('d', face.browR);
-    mouthIdle.setAttribute('d', face.mouth);
-    mouthIdle.setAttribute('fill', face.fill);
   }
 
-  function startTalking() {
-    stage.classList.add('speaking');
-    hud.textContent = PREFIX + '指導中';
-    mouthIdle.style.display = 'none';
-    mouthTalk.style.display = 'inline';
-    clearInterval(mouthTimer);
-    mouthTimer = setInterval(() => {
-      // 大人っぽく、口の開きは控えめ
-      const ry = 1.6 + Math.random() * 4.6;
-      const rx = 4.2 + Math.random() * 3;
-      mouthOuter.setAttribute('ry', ry.toFixed(1));
-      mouthOuter.setAttribute('rx', rx.toFixed(1));
-      mouthTongue.style.display = ry > 3.6 ? 'inline' : 'none';
-    }, 105);
-  }
-
-  function stopTalking() {
-    clearInterval(mouthTimer);
-    mouthTimer = null;
-    stage.classList.remove('speaking');
-    mouthTalk.style.display = 'none';
-    mouthIdle.style.display = 'inline';
-    hud.textContent = idleHud;
-  }
-
-  function setThinking(on) {
-    stage.classList.toggle('thinking', on);
-    if (on) hud.textContent = PREFIX + '確認中…';
-    else if (!stage.classList.contains('speaking')) hud.textContent = idleHud;
-  }
-
-  function setIdleLabel(text) {
-    idleHud = PREFIX + text;
-    if (!stage.classList.contains('speaking') && !stage.classList.contains('thinking')) {
-      hud.textContent = idleHud;
+  return {
+    mount(slot) {
+      slot.insertAdjacentHTML('beforeend', SVG);
+      svg = slot.lastElementChild;
+      const $ = id => svg.querySelector(`#${id}`);
+      parts = {
+        browL: $('dBrowL'), browR: $('dBrowR'),
+        mouthIdle: $('dMouthIdle'), mouthTalk: $('dMouthTalk'),
+        mouthOuter: $('dMouthOuter'), mouthTongue: $('dMouthTongue')
+      };
+      scheduleBlink();
+    },
+    unmount() {
+      clearTimeout(blinkTimer);
+      svg?.remove();
+      svg = null;
+    },
+    setExpression(name) {
+      current = FACE[name] ? name : 'normal';
+      const face = FACE[current];
+      parts.browL.setAttribute('d', face.browL);
+      parts.browR.setAttribute('d', face.browR);
+      parts.mouthIdle.setAttribute('d', face.mouth);
+      parts.mouthIdle.setAttribute('fill', face.fill);
+    },
+    setTalking(on) {
+      parts.mouthIdle.style.display = on ? 'none' : 'inline';
+      parts.mouthTalk.style.display = on ? 'inline' : 'none';
+    },
+    setMouth(level, vowel) {
+      const ry = 1 + level * 5;
+      parts.mouthOuter.setAttribute('ry', ry.toFixed(1));
+      parts.mouthOuter.setAttribute('rx', (MOUTH_RX[vowel] ?? 4.5).toFixed(1));
+      parts.mouthTongue.style.display = ry > 3.6 ? 'inline' : 'none';
     }
-  }
-
-  return { setExpression, startTalking, stopTalking, setThinking, setIdleLabel };
+  };
 }

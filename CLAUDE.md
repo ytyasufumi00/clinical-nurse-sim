@@ -50,7 +50,16 @@
 - **設定:** 氷室紫苑（ひむろ しおん）、総合内科の指導医。研修医に執着するヤンデレ気質。甘い大人口調、見落としには「目が笑っていない」静かな圧、危険オーダーには激しい制止、正解には恍惚。暴力・脅迫・自傷・性的表現は禁止（Prompt.gs の CHARACTER_PERSONA に明記）。
 - **担当:** 中級・上級のみ。画面の「相棒」プルダウン（おまかせ＝初級はナース・中上級は紫苑先生／手動選択、localStorage に保存）。サーバー側 `resolveCharacter_` でも初級は強制的にナースに戻す。
 - **表情（JSON の emotion 5種を流用）:** normal=微笑、hint=ウインク＋眼鏡の光、worry=ヤンデレ顔（ハイライト消失・瞳がにごる・顔に影・首かしげ・紫オーラ・ゴゴゴ）、panic=激昂（瞳孔が点・赤オーラ・振動）、happy=恍惚（ハート目・頬染め・ハートが舞う）。
-- **実装:** `js/doctor.js`（SVG を JS で挿入、createNurse と同じメソッド）、`css/doctor.css`（`.stage.char-doctor` 時のみ有効）、`js/characters.js`（画面側の固定文言・担当難易度）。音声は voice.js の TONES.doctor（低め）。chat API は `character` を受け取る。
+- **実装:** `docs/characters/doctor/`（manifest.json・style.css）＋ `js/renderers/svgShion.js`。chat API は `character`（manifest の id と同じ）を受け取る。
+
+### 4c. 相棒キャラの構成（Phase 1、2026-12-11 実装）
+- **キャラ定義:** `docs/characters/<id>/manifest.json`（名前・担当難易度・描画方式・表情一覧と代替表 fallback・声色 voice・画面文言 ui・カットイン台詞 cutin・デモ台詞）。一覧は `docs/characters/index.json`。
+- **描画モジュール:** `js/renderers/`（共通仕様は同フォルダの README.md：mount / unmount / setExpression / setTalking / setMouth / playEvent）。登録表 `renderers/index.js`。Phase 2 の差分画像方式はここに `sprite` を足す。
+- **演出の司令塔:** `js/director.js` が4層を管理（①常時ループ ②表情 expr-*＋強さ int-0〜2 ③発話・確認中＋口パク ④単発演出 ev-enter/pitfall/clear/fail＋カットイン）。main.js はキャラの中身を知らない。
+- **口パク:** `js/lipsync.js`。文章から母音タイムライン（1モーラ≒120ms、漢字2モーラ、句読点で休止）を作り、読み上げの onboundary で再同期。setInterval 約30fps（rAF は環境で止まるため不採用）。読み上げOFFでも見積もり時間だけ動く。
+- **表情の強さ:** main.js の intensityFor（警告回数＋worry の連続）。
+- **確認ページ:** `docs/dev/characters.html`（全キャラ×全表情の一覧、表情・強さ・演出・口パクの操作）。URL 指定 `?who=doctor&expr=worry&int=2&event=pitfall&freeze=450&solo=1` で特定の瞬間を固定して撮影できる。headless の仮想時間では演出の終了タイマーが先に進むので、budget は演出時間（1.1〜2.1秒）より短くする。
+- **今後:** Phase 2＝差分画像レンダラーと紫苑先生の高画質化（素材が必要）、Phase 3＝characters シートで人格管理・emotion 8種化・新キャラ、Phase 4＝Live2D・音声ファイル型 TTS。
 
 ---
 
@@ -71,7 +80,7 @@
 
 ## 6. 構成と決定事項（2026-12-11）
 - `docs/`：フロントエンド（GitHub Pages、`/docs` 配信）。ES Modules。
-  - `js/config.js`（GAS_URL。空ならデモモード）、`js/api.js`（GAS通信）、`js/voice.js`（読み上げ）、`js/nurse.js`（キャラ描画。立ち絵差し替え時はここだけ別実装にする）、`js/doctor.js`＋`css/doctor.css`（紫苑先生）、`js/characters.js`（相棒ごとの画面文言）、`js/main.js`（ゲーム進行）
+  - `js/config.js`（GAS_URL。空ならデモモード）、`js/api.js`（GAS通信）、`js/voice.js`（読み上げ）、`js/characters.js`（manifest 読み込み・担当決定）、`js/director.js`（演出の司令塔）、`js/lipsync.js`（口パク）、`js/renderers/`（キャラ描画）、`characters/<id>/`（キャラ定義と CSS）、`js/main.js`（ゲーム進行）
 - `gas/`：バックエンド。スプレッドシートに紐づいた Apps Script。clasp は使わず、エディタに貼り付けてデプロイ（Node 未導入のため）。
 - **症例データはスプレッドシート `cases` シートのみに置く**。フロントへは公開項目（id/department/title/patientSummary/initialVitals/openingLine）だけを返し、解説（pearl*）はクリア/失敗時に GAS が返す。隠し所見・ルールをフロントや Public リポジトリに置かないこと。
 - `gas/SeedCases.gs` と `prototype/` は正解を含むため .gitignore 済み。

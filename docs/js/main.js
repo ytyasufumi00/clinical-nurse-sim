@@ -1,11 +1,11 @@
 // =========================================================
 // ゲーム進行・画面更新
+// キャラの見た目・声・演出は director.js（と各キャラの manifest / renderer）に任せる
 // =========================================================
 import { fetchCases, sendChat, isDemoMode } from './api.js';
-import { createNurse } from './nurse.js';
-import { createDoctor } from './doctor.js';
-import { CHARACTERS, AUTO, resolveCharacter } from './characters.js';
-import { initVoice, speak, cancelSpeech } from './voice.js';
+import { loadCharacters, resolveCharacter, fill, AUTO } from './characters.js';
+import { createDirector } from './director.js';
+import { initVoice } from './voice.js';
 
 const el = id => document.getElementById(id);
 const ui = {
@@ -42,14 +42,10 @@ const ui = {
   rawJson: el('rawJson')
 };
 
-// 相棒キャラ（同じメソッドを持つ描画オブジェクト）。表示中のものだけ操作する
-const actors = { nurse: createNurse(ui.stage), doctor: createDoctor(ui.stage) };
-const actor = () => actors[state.character];
-const persona = () => CHARACTERS[state.character];
+const director = createDirector(ui.stage);
 initVoice(ui.voiceSelect);
 
 const PREF_KEY = 'cps.character';
-
 const STATUS_LABEL = {
   stable:   '状態：安定',
   caution:  '状態：要注意',
@@ -60,29 +56,26 @@ const DIFF_CLASS = { '初級': 'easy', '中級': 'mid', '上級': 'hard' };
 const EMPTY_FINDINGS = 'まだ追加所見はありません。問診・身体診察・検査をオーダーしてみましょう。';
 
 let cases = [];
+let chars = new Map();   // id → manifest
+let pref = AUTO;         // 相棒プルダウンの選択
 const state = {
   caseIdx: 0,
   history: [],   // {role:'user'|'model', text}
   findings: [],
   turn: 0,
   pitfalls: 0,
+  worryStreak: 0, // worry が続いた回数（表情の強さに使う）
   busy: false,
-  finished: false,
-  character: 'nurse'
+  finished: false
 };
+const persona = () => director.character;
 
 // ---------------------------------------------------------
 // 表示ヘルパー
 // ---------------------------------------------------------
 function say(text, emotion) {
   ui.bubble.textContent = text;
-  const a = actor();
-  speak(text, emotion, {
-    enabled: ui.ttsOn.checked,
-    character: state.character,
-    onStart: a.startTalking,
-    onEnd: a.stopTalking
-  });
+  director.say(text, emotion, { tts: ui.ttsOn.checked });
 }
 
 function addLog(role, text) {
@@ -120,7 +113,7 @@ function updateControls() {
   ui.sendBtn.disabled = locked;
   ui.msgInput.disabled = state.finished || cases.length === 0;
   ui.chips.forEach(c => { c.disabled = locked; });
-  actor().setIdleLabel(state.finished ? '症例終了' : '待機中');
+  if (persona()) director.setIdleLabel(state.finished ? '症例終了' : '待機中');
 }
 
 function showPitfall(message) {
@@ -133,12 +126,18 @@ function hidePitfall() {
   ui.pitfallBanner.textContent = '';
 }
 
+/** 表情の強さ：警告の回数と、ヤンデレ顔（worry）の連続から 0〜2 を決める */
+function intensityFor(emotion) {
+  if (emotion !== 'worry' && emotion !== 'panic') return 0;
+  return Math.min(2, state.pitfalls + Math.max(0, state.worryStreak - 1));
+}
+
 // クリア／失敗時の解説。本文は GAS が返す症例データの固定テキストのみを表示する
 function showPearl(cleared, pearl) {
   state.finished = true;
   ui.pearlPanel.classList.toggle('failed', !cleared);
   ui.pearlPanel.classList.add('show');
-  ui.pearlResultTitle.textContent = cleared ? persona().clearedTitle : persona().failedTitle;
+  ui.pearlResultTitle.textContent = cleared ? persona().ui.clearedTitle : persona().ui.failedTitle;
   ui.pearlScore.textContent = `${state.turn}ターン / 警告${state.pitfalls}回`;
   ui.pearlDiagnosis.textContent = pearl?.diagnosis || '（解説を取得できませんでした）';
   ui.pearlPitfall.textContent = pearl?.pitfall || '';
@@ -148,18 +147,41 @@ function showPearl(cleared, pearl) {
 }
 
 // ---------------------------------------------------------
+// 相棒の切り替え
+// ---------------------------------------------------------
+function applyCharacter(id) {
+  director.use(chars.get(id) || chars.get('nurse'));
+  ui.brandBadge.textContent = persona().badge;
+  document.title = `Clinical Pearl Sim // ${persona().badge}`;
+}
+
+function buildCharSelect() {
+  ui.charSelect.innerHTML = '';
+  const add = (value, label) => {
+    const opt = document.createElement('option');
+    opt.value = value;
+    opt.textContent = label;
+    ui.charSelect.appendChild(opt);
+  };
+  add(AUTO, '相棒：おまかせ（難易度で自動）');
+  chars.forEach(m => {
+    const all = m.difficulties.length >= 3;
+    add(m.id, `相棒：${m.name}${all ? '' : `（${m.difficulties.join('・')}）`}`);
+  });
+}
+
+// ---------------------------------------------------------
 // 症例の読み込み
 // ---------------------------------------------------------
 function loadCase(idx) {
   if (!cases.length) return;
   state.caseIdx = idx;
   const c = cases[idx];
-  cancelSpeech();
-  actor().stopTalking();
-  actor().setThinking(false);
-  applyCharacter(resolveCharacter(ui.charSelect.value, c.difficulty));
+  director.stopSpeech();
+  director.setThinking(false);
+  applyCharacter(resolveCharacter(pref, c.difficulty, chars));
 
-  Object.assign(state, { history: [], findings: [], turn: 0, pitfalls: 0, busy: false, finished: false });
+  Object.assign(state, { history: [], findings: [], turn: 0, pitfalls: 0, worryStreak: 0, busy: false, finished: false });
 
   ui.caseSelect.value = String(idx);
   ui.caseTitle.textContent = '';
@@ -171,14 +193,15 @@ function loadCase(idx) {
   ui.patientVitals.textContent = c.initialVitals;
   ui.turnBadge.textContent = 'TURN 0';
   setStatus('caution');
-  actor().setExpression('normal');
+  director.setExpression('normal');
+  director.playEvent('enter');
   renderFindings();
   hidePitfall();
   ui.pearlPanel.classList.remove('show', 'failed');
   ui.rawJson.textContent = '{}';
 
   ui.log.innerHTML = '';
-  const opening = persona().opening(c);
+  const opening = fill(persona().ui.opening, { openingLine: c.openingLine });
   ui.bubble.textContent = opening;
   addLog('ai', `${persona().logName}：${opening}`);
   updateControls();
@@ -192,6 +215,7 @@ async function sendOrder() {
   if (!text || state.busy || state.finished || !cases.length) return;
 
   const c = cases[state.caseIdx];
+  const who = persona();
   state.busy = true;
   state.turn += 1;
   ui.msgInput.value = '';
@@ -199,19 +223,21 @@ async function sendOrder() {
   addLog('user', `研修医：${text}`);
   updateControls();
 
-  const a = actor();
-  const who = persona();
-  a.setThinking(true);
-  ui.bubble.textContent = who.thinking;
+  director.setThinking(true);
+  ui.bubble.textContent = who.ui.thinking;
 
   try {
-    const { result, pearl } = await sendChat(c.id, state.history, text, state.character);
+    const { result, pearl } = await sendChat(c.id, state.history, text, who.id);
     ui.rawJson.textContent = JSON.stringify(result, null, 2);
 
     const emotion = result.game_state === 'cleared' ? 'happy'
       : result.game_state === 'failed' ? 'panic'
       : result.emotion;
-    a.setExpression(emotion);
+    if (result.pitfall_triggered) state.pitfalls += 1;
+    state.worryStreak = emotion === 'worry' ? state.worryStreak + 1 : 0;
+
+    director.setThinking(false);
+    director.setExpression(emotion, intensityFor(emotion));
     setStatus(result.patient_status);
     addLog('ai', `${who.logName}：${result.reply}`);
 
@@ -221,31 +247,33 @@ async function sendOrder() {
     });
     renderFindings();
 
-    if (result.pitfall_triggered) {
-      state.pitfalls += 1;
-      showPitfall(result.pitfall_message);
-    } else {
-      hidePitfall();
-    }
+    if (result.pitfall_triggered) showPitfall(result.pitfall_message);
+    else hidePitfall();
 
     state.history.push({ role: 'user', text });
     state.history.push({ role: 'model', text: JSON.stringify(result) });
 
-    a.setThinking(false);
-    say(result.reply || who.fallbackReply, emotion);
+    say(result.reply || who.ui.fallbackReply, emotion);
 
-    if (result.game_state === 'cleared') showPearl(true, pearl);
-    else if (result.game_state === 'failed') showPearl(false, pearl);
+    if (result.game_state === 'cleared') {
+      director.playEvent('clear');
+      showPearl(true, pearl);
+    } else if (result.game_state === 'failed') {
+      director.playEvent('fail');
+      showPearl(false, pearl);
+    } else if (result.pitfall_triggered) {
+      director.playEvent('pitfall');
+    }
   } catch (err) {
     // 失敗したターンは数えない（入力を戻して再送しやすくする）
     state.turn -= 1;
     ui.turnBadge.textContent = `TURN ${state.turn}`;
     ui.msgInput.value = text;
     addLog('sys', `通信エラー：${err.message}`);
-    ui.bubble.textContent = who.errorReply(err.message);
-    a.setExpression('worry');
+    ui.bubble.textContent = fill(who.ui.errorReply, { message: err.message });
+    director.setExpression('worry');
   } finally {
-    a.setThinking(false);
+    director.setThinking(false);
     state.busy = false;
     updateControls();
     if (!state.finished && window.matchMedia('(pointer: fine)').matches) ui.msgInput.focus();
@@ -274,55 +302,54 @@ ui.nextCaseBtn.addEventListener('click', () => {
   ui.stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 
-// API なしで表情と音声を試せるデモ（表示中の相棒のセリフで）
+// API なしで表情・演出・音声を試せるデモ（表示中の相棒のセリフで）
 let demoStep = 0;
 ui.demoBtn.addEventListener('click', () => {
+  if (!persona()) return;
   const seq = persona().demo;
   const item = seq[demoStep++ % seq.length];
-  actor().setExpression(item.expr);
+  director.setExpression(item.expr, item.intensity || 0);
   say(item.text, item.expr);
+  if (item.event) director.playEvent(item.event);
 });
 
 // 相棒の切り替え（会話の途中なら確認してから症例をやり直す）
-let prevPref = AUTO;
 ui.charSelect.addEventListener('change', () => {
   if (state.turn > 0 && !state.finished &&
       !confirm('相棒を変えると、この症例は最初からやり直しになります。よろしいですか？')) {
-    ui.charSelect.value = prevPref;
+    ui.charSelect.value = pref;
     return;
   }
-  prevPref = ui.charSelect.value;
-  try { localStorage.setItem(PREF_KEY, prevPref); } catch (_) { /* 保存できなくても続行 */ }
-  if (cases.length) loadCase(state.caseIdx);
-  else applyCharacter(resolveCharacter(prevPref, '中級'));
-  const c = cases[state.caseIdx];
-  if (c && prevPref !== AUTO && state.character !== prevPref) {
-    addLog('sys', `${CHARACTERS[prevPref].name}は${CHARACTERS[prevPref].difficulties.join('・')}の症例を担当します。この症例は${persona().name}が担当します。`);
+  pref = ui.charSelect.value;
+  try { localStorage.setItem(PREF_KEY, pref); } catch (_) { /* 保存できなくても続行 */ }
+  if (!cases.length) { applyCharacter(resolveCharacter(pref, '中級', chars)); return; }
+  loadCase(state.caseIdx);
+  const want = chars.get(pref);
+  if (want && persona().id !== want.id) {
+    addLog('sys', `${want.name}は${want.difficulties.join('・')}の症例を担当します。この症例は${persona().name}が担当します。`);
   }
 });
-
-/** 相棒の表示を切り替える（ステージの見た目・ヘッダー表示） */
-function applyCharacter(id) {
-  if (state.character !== id) {
-    actor().stopTalking();
-    actor().setThinking(false);
-  }
-  state.character = id;
-  ui.stage.classList.toggle('char-doctor', id === 'doctor');
-  ui.brandBadge.textContent = persona().badge;
-  document.title = `Clinical Pearl Sim // ${persona().badge}`;
-}
 
 // ---------------------------------------------------------
 // 起動
 // ---------------------------------------------------------
 async function boot() {
-  try { prevPref = localStorage.getItem(PREF_KEY) || AUTO; } catch (_) { prevPref = AUTO; }
-  if (!CHARACTERS[prevPref]) prevPref = AUTO;
-  ui.charSelect.value = prevPref;
-  applyCharacter(resolveCharacter(prevPref, '初級'));
-  actor().setExpression('normal');
+  try { pref = localStorage.getItem(PREF_KEY) || AUTO; } catch (_) { pref = AUTO; }
+  try {
+    chars = await loadCharacters();
+  } catch (err) {
+    ui.bubble.textContent = `キャラクター設定を読み込めませんでした（${err.message}）。ページを再読み込みしてください。`;
+    addLog('sys', `キャラ読み込みエラー：${err.message}`);
+    return;
+  }
+  if (pref !== AUTO && !chars.has(pref)) pref = AUTO;
+  buildCharSelect();
+  ui.charSelect.value = pref;
+  applyCharacter(resolveCharacter(pref, '初級', chars));
+  director.setExpression('normal');
+  director.playEvent('enter');
   renderFindings();
+
   if (isDemoMode) {
     ui.setupNotice.textContent = 'デモモードで起動しています（js/config.js の GAS_URL が未設定）。症例データにはつながりません。';
     ui.setupNotice.classList.add('show');
@@ -343,8 +370,8 @@ async function boot() {
     loadCase(0);
   } catch (err) {
     cases = [];
-    ui.bubble.textContent = persona().loadError(err.message);
-    actor().setExpression('worry');
+    ui.bubble.textContent = fill(persona().ui.loadError, { message: err.message });
+    director.setExpression('worry');
     addLog('sys', `症例読み込みエラー：${err.message}`);
     updateControls();
   }

@@ -1,0 +1,134 @@
+/* =========================================================
+   ナースちゃん（SVG 版）のパーツアニメーション・表情エフェクト
+   ステージ共通の見た目（枠の色・点滅など）は css/style.css
+   ========================================================= */
+
+svg#nurse {
+  width: 240px;
+  height: 220px;
+  overflow: visible;
+}
+
+/* SVGパーツアニメーション */
+#nurseRoot {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: breathe 3.2s infinite ease-in-out;
+}
+@keyframes breathe {
+  0%, 100% { transform: translateY(0px) scaleY(1); }
+  50%      { transform: translateY(-2.5px) scaleY(1.012); }
+}
+#headGroup {
+  transform-box: fill-box;
+  transform-origin: 50% 82%;
+  transition: transform 0.22s ease;
+}
+.stage.speaking #headGroup {
+  animation: talkTilt 0.55s infinite ease-in-out alternate;
+}
+.stage.thinking #headGroup {
+  animation: thinkTilt 1.5s infinite ease-in-out alternate;
+}
+.stage.expr-panic #nurseRoot {
+  animation: panicShake 0.14s infinite linear;
+}
+.stage.expr-happy #nurseRoot {
+  animation: happyHop 0.42s infinite ease-in-out alternate;
+}
+@keyframes talkTilt {
+  0%   { transform: rotate(-3deg) translateY(0px); }
+  50%  { transform: rotate(2.5deg) translateY(-2.5px); }
+  100% { transform: rotate(-1deg) translateY(0.5px); }
+}
+@keyframes thinkTilt {
+  from { transform: rotate(-6deg); }
+  to   { transform: rotate(-10deg) translateY(-2px); }
+}
+@keyframes panicShake {
+  0%   { transform: translate(0, 0); }
+  25%  { transform: translate(-2.5px, 1px); }
+  50%  { transform: translate(2.5px, -1px); }
+  75%  { transform: translate(-1.5px, -1px); }
+  100% { transform: translate(1.5px, 1px); }
+}
+@keyframes happyHop {
+  from { transform: translateY(0px) rotate(-1.5deg); }
+  to   { transform: translateY(-8px) rotate(1.5deg); }
+}
+
+#sideHair {
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: hairSway 2.8s infinite ease-in-out alternate;
+}
+@keyframes hairSway {
+  from { transform: rotate(-2deg); }
+  to   { transform: rotate(3deg); }
+}
+
+#clipboardGroup {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: clipFloat 3s infinite ease-in-out;
+}
+.stage.speaking #clipboardGroup {
+  animation: clipWave 0.48s infinite ease-in-out alternate;
+}
+@keyframes clipFloat {
+  0%, 100% { transform: translateY(0px); }
+  50%      { transform: translateY(-2.5px) rotate(-1.5deg); }
+}
+@keyframes clipWave {
+  from { transform: translateY(0px) rotate(-3deg); }
+  to   { transform: translateY(-6px) rotate(4deg); }
+}
+
+/* エフェクト類 */
+#sweatGroup { display: none; }
+.stage.expr-panic #sweatGroup {
+  display: inline;
+  animation: sweatFall 0.65s infinite ease-in;
+}
+@keyframes sweatFall {
+  0%   { transform: translateY(-4px); opacity: 0; }
+  30%  { opacity: 1; }
+  100% { transform: translateY(18px); opacity: 0; }
+}
+
+#hintBulb { display: none; }
+.stage.expr-hint #hintBulb {
+  display: inline;
+  animation: bulbPop 0.7s infinite alternate ease-in-out;
+}
+@keyframes bulbPop {
+  from { transform: translateY(0px) scale(0.95); }
+  to   { transform: translateY(-4px) scale(1.08); }
+}
+
+#sparkleGroup { display: none; }
+.stage.expr-happy #sparkleGroup { display: inline; }
+.sparkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sparkleSpin 1.4s infinite ease-in-out alternate;
+}
+.sparkle:nth-child(2) { animation-delay: 0.35s; }
+.sparkle:nth-child(3) { animation-delay: 0.7s; }
+@keyframes sparkleSpin {
+  from { transform: scale(0.7) rotate(0deg); opacity: 0.55; }
+  to   { transform: scale(1.2) rotate(35deg); opacity: 1; }
+}
+
+/* 表情の強さ（int-2＝2回目以降の警告など）でパニックを強める */
+.stage.int-2.expr-panic #nurseRoot { animation-duration: 0.09s; }
+
+@media (max-width: 820px) {
+  svg#nurse { width: 180px; height: 165px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #nurseRoot, #headGroup, #sideHair, #clipboardGroup, #sweatGroup, #hintBulb, .sparkle {
+    animation: none !important;
+  }
+}

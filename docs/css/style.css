@@ -164,121 +164,86 @@ body {
   border: 1px solid #cce0ec;
 }
 
-svg#nurse {
-  width: 240px;
-  height: 220px;
-  overflow: visible;
+/* ---------------------------------------------------------
+   相棒キャラの差し込み口と、キャラ共通の単発演出（js/director.js が .ev-* を付ける）
+   キャラ固有の見た目は characters/<id>/style.css
+   --------------------------------------------------------- */
+.char-slot {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  min-height: 160px;
+}
+.char-svg { transform-origin: 50% 100%; }
+
+.stage.ev-enter .char-svg   { animation: charEnter 0.8s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+.stage.ev-pitfall .char-svg { animation: charFlinch 0.5s ease-out; }
+.stage.ev-clear .char-svg   { animation: charJump 1s ease-in-out; }
+.stage.ev-fail .char-svg    { animation: charDroop 1.6s ease-out forwards; }
+@keyframes charEnter {
+  from { transform: translateY(26px) scale(0.96); opacity: 0; }
+  to   { transform: none; opacity: 1; }
+}
+@keyframes charFlinch {
+  0%   { transform: scale(1); }
+  20%  { transform: scale(1.06) translateX(-4px); }
+  40%  { transform: scale(1.04) translateX(4px); }
+  60%  { transform: scale(1.02) translateX(-2px); }
+  100% { transform: none; }
+}
+@keyframes charJump {
+  0%, 50%, 100% { transform: none; }
+  25%, 75%      { transform: translateY(-14px); }
+}
+@keyframes charDroop {
+  to { transform: translateY(6px); filter: grayscale(0.6) brightness(0.8); }
 }
 
-/* SVGパーツアニメーション */
-#nurseRoot {
-  transform-box: fill-box;
-  transform-origin: center bottom;
-  animation: breathe 3.2s infinite ease-in-out;
+/* 画面全体のフラッシュ */
+.stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 3;
 }
-@keyframes breathe {
-  0%, 100% { transform: translateY(0px) scaleY(1); }
-  50%      { transform: translateY(-2.5px) scaleY(1.012); }
+.stage.ev-pitfall::after { background: rgba(255, 40, 70, 0.45); animation: stageFlash 0.6s ease-out; }
+.stage.ev-clear::after   { background: rgba(255, 245, 200, 0.6); animation: stageFlash 0.9s ease-out; }
+.stage.ev-fail::after    { background: rgba(10, 10, 20, 0.55); animation: stageDim 1.6s ease-out forwards; }
+@keyframes stageFlash { from { opacity: 1; } to { opacity: 0; } }
+@keyframes stageDim   { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0.35; } }
+
+/* カットイン（斜めの帯にキャラの決め台詞） */
+.cutin {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  top: 40%;
+  z-index: 4;
+  display: none;
+  padding: 10px 14%;
+  transform: skewY(-5deg);
+  text-align: center;
+  pointer-events: none;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
 }
-#headGroup {
-  transform-box: fill-box;
-  transform-origin: 50% 82%;
-  transition: transform 0.22s ease;
-}
-.stage.speaking #headGroup {
-  animation: talkTilt 0.55s infinite ease-in-out alternate;
-}
-.stage.thinking #headGroup {
-  animation: thinkTilt 1.5s infinite ease-in-out alternate;
-}
-.stage.expr-panic #nurseRoot {
-  animation: panicShake 0.14s infinite linear;
-}
-.stage.expr-happy #nurseRoot {
-  animation: happyHop 0.42s infinite ease-in-out alternate;
-}
-@keyframes talkTilt {
-  0%   { transform: rotate(-3deg) translateY(0px); }
-  50%  { transform: rotate(2.5deg) translateY(-2.5px); }
-  100% { transform: rotate(-1deg) translateY(0.5px); }
-}
-@keyframes thinkTilt {
-  from { transform: rotate(-6deg); }
-  to   { transform: rotate(-10deg) translateY(-2px); }
-}
-@keyframes panicShake {
-  0%   { transform: translate(0, 0); }
-  25%  { transform: translate(-2.5px, 1px); }
-  50%  { transform: translate(2.5px, -1px); }
-  75%  { transform: translate(-1.5px, -1px); }
-  100% { transform: translate(1.5px, 1px); }
-}
-@keyframes happyHop {
-  from { transform: translateY(0px) rotate(-1.5deg); }
-  to   { transform: translateY(-8px) rotate(1.5deg); }
+.cutin.show { display: block; animation: cutinSlide var(--cutin-ms, 1400ms) cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+.cutin .cutin-name { display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.2em; opacity: 0.85; }
+.cutin .cutin-line { display: block; font-size: 24px; font-weight: 900; letter-spacing: 0.06em; }
+.cutin.pitfall { background: linear-gradient(90deg, #6d0718, #e0283f 50%, #6d0718); color: #fff; }
+.cutin.clear   { background: linear-gradient(90deg, #f5b630, #fff1b8 50%, #f5b630); color: #5a3a00; }
+.cutin.fail    { background: linear-gradient(90deg, #15121c, #3a3446 50%, #15121c); color: #e8e3f0; }
+@keyframes cutinSlide {
+  0%   { transform: translateX(110%) skewY(-5deg); }
+  15%  { transform: translateX(0) skewY(-5deg); }
+  80%  { transform: translateX(0) skewY(-5deg); opacity: 1; }
+  100% { transform: translateX(-110%) skewY(-5deg); opacity: 0; }
 }
 
-#sideHair {
-  transform-box: fill-box;
-  transform-origin: top center;
-  animation: hairSway 2.8s infinite ease-in-out alternate;
-}
-@keyframes hairSway {
-  from { transform: rotate(-2deg); }
-  to   { transform: rotate(3deg); }
-}
-
-#clipboardGroup {
-  transform-box: fill-box;
-  transform-origin: left center;
-  animation: clipFloat 3s infinite ease-in-out;
-}
-.stage.speaking #clipboardGroup {
-  animation: clipWave 0.48s infinite ease-in-out alternate;
-}
-@keyframes clipFloat {
-  0%, 100% { transform: translateY(0px); }
-  50%      { transform: translateY(-2.5px) rotate(-1.5deg); }
-}
-@keyframes clipWave {
-  from { transform: translateY(0px) rotate(-3deg); }
-  to   { transform: translateY(-6px) rotate(4deg); }
-}
-
-/* エフェクト類 */
-#sweatGroup { display: none; }
-.stage.expr-panic #sweatGroup {
-  display: inline;
-  animation: sweatFall 0.65s infinite ease-in;
-}
-@keyframes sweatFall {
-  0%   { transform: translateY(-4px); opacity: 0; }
-  30%  { opacity: 1; }
-  100% { transform: translateY(18px); opacity: 0; }
-}
-
-#hintBulb { display: none; }
-.stage.expr-hint #hintBulb {
-  display: inline;
-  animation: bulbPop 0.7s infinite alternate ease-in-out;
-}
-@keyframes bulbPop {
-  from { transform: translateY(0px) scale(0.95); }
-  to   { transform: translateY(-4px) scale(1.08); }
-}
-
-#sparkleGroup { display: none; }
-.stage.expr-happy #sparkleGroup { display: inline; }
-.sparkle {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: sparkleSpin 1.4s infinite ease-in-out alternate;
-}
-.sparkle:nth-child(2) { animation-delay: 0.35s; }
-.sparkle:nth-child(3) { animation-delay: 0.7s; }
-@keyframes sparkleSpin {
-  from { transform: scale(0.7) rotate(0deg); opacity: 0.55; }
-  to   { transform: scale(1.2) rotate(35deg); opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .stage.ev-enter .char-svg, .stage.ev-pitfall .char-svg, .stage.ev-clear .char-svg { animation: none; }
+  .cutin.show { animation: none; }
 }
 
 .speech-bubble {
@@ -580,7 +545,6 @@ pre#rawJson {
   .findings-list { min-height: 0; max-height: 132px; }
 
   .stage { padding-top: 26px; }
-  svg#nurse { width: 180px; height: 165px; }
   .speech-bubble { font-size: 15px; }
   .log { height: 160px; }
 

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>キャラクター確認ギャラリー // Clinical Pearl Sim</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <style>
+    body { padding: 12px; }
+    .ctrl { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; }
+    .ctrl button, .ctrl select, .ctrl input { padding: 6px 10px; border-radius: 7px; border: 1px solid var(--border); background: #fff; font: inherit; font-size: 12px; }
+    .ctrl input[type=text] { flex: 1 1 280px; }
+    .grid-all { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+    .grid-all .stage { padding-top: 26px; }
+    .grid-all svg.char-svg { width: 220px; height: 200px; }
+    .solo { max-width: 460px; }
+    h2 { font-size: 14px; margin: 14px 0 6px; color: var(--primary-dark); }
+  </style>
+</head>
+<body>
+  <h2>操作（1体を詳しく確認）</h2>
+  <div class="ctrl" id="ctrl">
+    <select id="who"></select>
+    <span id="exprBtns"></span>
+    <label>強さ <select id="int"><option>0</option><option>1</option><option>2</option></select></label>
+    <button data-ev="enter">登場</button><button data-ev="pitfall">警告</button><button data-ev="clear">クリア</button><button data-ev="fail">失敗</button>
+    <button id="think">確認中 ON/OFF</button>
+  </div>
+  <div class="ctrl">
+    <input type="text" id="line" value="ふふ、さすが私の研修医。あなたなら、きっと気づけると思っていたわ。" />
+    <label><input type="checkbox" id="tts" /> 読み上げ</label>
+    <select id="voiceSelect" aria-label="読み上げ音声"></select>
+    <button id="sayBtn">話させる（口パク確認）</button>
+  </div>
+  <div class="solo" id="soloHost"></div>
+
+  <h2>一覧（全キャラ × 全表情）</h2>
+  <div class="grid-all" id="all"></div>
+
+  <script type="module">
+    import { loadCharacters } from '../js/characters.js';
+    import { createDirector } from '../js/director.js';
+    import { initVoice } from '../js/voice.js';
+
+    const STAGE_HTML = `
+      <div class="hud-top"><span class="hud-state" id="hudState"></span><span class="turn-badge"></span></div>
+      <div class="char-slot" id="charSlot"></div>
+      <div class="cutin" id="cutin"><span class="cutin-name"></span><span class="cutin-line"></span></div>
+      <div class="speech-bubble"></div>`;
+    function makeStage(host, label) {
+      const st = document.createElement('div');
+      st.className = 'stage';
+      st.innerHTML = STAGE_HTML;
+      st.querySelector('.turn-badge').textContent = label;
+      host.appendChild(st);
+      return { st, d: createDirector(st), bubble: st.querySelector('.speech-bubble') };
+    }
+
+    const params = new URLSearchParams(location.search);
+    const chars = await loadCharacters();
+    initVoice(document.getElementById('voiceSelect'));
+
+    // 一覧
+    const all = document.getElementById('all');
+    chars.forEach(m => {
+      m.expressions.forEach(e => {
+        [0, 2].forEach(lv => {
+          if (lv === 2 && e !== 'worry' && e !== 'panic') return;
+          const { d, bubble } = makeStage(all, `${m.id}/${e}${lv ? '/強' : ''}`);
+          d.use(m);
+          d.setExpression(e, lv);
+          bubble.textContent = (m.demo.find(x => x.expr === e) || {}).text || e;
+        });
+      });
+    });
+
+    // 1体を詳しく
+    const who = document.getElementById('who');
+    chars.forEach(m => who.add(new Option(m.name, m.id)));
+    const solo = makeStage(document.getElementById('soloHost'), 'solo');
+    let cur = 'normal';
+    const intSel = document.getElementById('int');
+    const apply = () => solo.d.setExpression(cur, Number(intSel.value));
+    const useWho = () => {
+      const m = chars.get(who.value);
+      solo.d.use(m);
+      const box = document.getElementById('exprBtns');
+      box.innerHTML = '';
+      m.expressions.forEach(e => {
+        const b = document.createElement('button');
+        b.textContent = e;
+        b.onclick = () => { cur = e; apply(); };
+        box.appendChild(b);
+      });
+      cur = 'normal'; apply();
+      solo.bubble.textContent = m.name;
+    };
+    who.onchange = useWho;
+    intSel.onchange = apply;
+    document.querySelectorAll('[data-ev]').forEach(b => { b.onclick = () => solo.d.playEvent(b.dataset.ev); });
+    let thinking = false;
+    document.getElementById('think').onclick = () => solo.d.setThinking(thinking = !thinking);
+    document.getElementById('sayBtn').onclick = () => {
+      const t = document.getElementById('line').value;
+      solo.bubble.textContent = t;
+      solo.d.say(t, cur, { tts: document.getElementById('tts').checked });
+    };
+
+    // URL で状態を指定できる（スクリーンショット確認用）：?who=doctor&expr=worry&int=2&event=pitfall&at=ミリ秒&freeze=ミリ秒&say=1&solo=1
+    if (params.get('who')) who.value = params.get('who');
+    useWho();
+    if (params.get('expr')) { cur = params.get('expr'); intSel.value = params.get('int') || '0'; apply(); }
+    if (params.get('event')) setTimeout(() => {
+      solo.d.playEvent(params.get('event'));
+      // freeze=ミリ秒：演出をその瞬間で止める（スクリーンショット確認用）
+      if (params.get('freeze')) requestAnimationFrame(() => document.getAnimations().forEach(an => {
+        an.pause();
+        an.currentTime = Number(params.get('freeze'));
+      }));
+    }, Number(params.get('at') || 0));
+    if (params.get('say')) document.getElementById('sayBtn').click();
+    if (params.get('solo')) all.parentElement.querySelectorAll('h2')[1].nextElementSibling.remove();
+  </script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+{
+  "id": "doctor",
+  "name": "紫苑先生",
+  "logName": "紫苑",
+  "badge": "研修医 × 紫苑先生",
+  "difficulties": ["中級", "上級"],
+  "renderer": "svg-shion",
+  "css": "style.css",
+  "hud": "DR.SHION",
+  "expressions": ["normal", "hint", "worry", "panic", "happy"],
+  "fallback": { "surprised": "panic", "serious": "worry", "smug": "hint", "jealous": "worry" },
+  "voice": {
+    "normal": { "rate": 0.98, "pitch": 1.0 },
+    "hint":   { "rate": 0.94, "pitch": 0.98 },
+    "worry":  { "rate": 0.86, "pitch": 0.8 },
+    "panic":  { "rate": 1.12, "pitch": 0.92 },
+    "happy":  { "rate": 1.02, "pitch": 1.14 }
+  },
+  "ui": {
+    "hudTalking": "指導中",
+    "hudThinking": "確認中…",
+    "thinking": "ふふ……結果、取ってきてあげる。いい子で待っていてね？",
+    "opening": "ふふ、来てくれたのね、私の研修医くん。ナースからの申し送りはこうよ。「{openingLine}」……さあ、どこから診る？",
+    "errorReply": "……あら、システムが邪魔をしたみたい（{message}）。もう一度、私に聞かせて？",
+    "loadError": "症例データが読み込めなかったわ（{message}）",
+    "fallbackReply": "ふふ、確認してきたわ。",
+    "clearedTitle": "🎉 診断・治療クリア！……ふふ、合格よ。",
+    "failedTitle": "🚨 禁忌・ピットフォールにより処置中断"
+  },
+  "cutin": {
+    "pitfall": "……それは、許さない。",
+    "clear": "合格よ。私の研修医。",
+    "fail": "……やり直しね。"
+  },
+  "demo": [
+    { "expr": "normal", "text": "ふふ、今日も来てくれたのね。あなたの指導医は、私だけでいいでしょう？" },
+    { "expr": "hint",   "text": "ねえ、内服薬の確認はした？ここだけの話……答えはいつも、病歴の中にあるのよ。" },
+    { "expr": "worry",  "text": "……ねえ、今の推論で本当にいいの？私、ちゃんと見てるのよ。ずっと、ね。" },
+    { "expr": "worry",  "intensity": 2, "text": "……また、同じ見落とし。ねえ、私の話、ちゃんと聞いてた？" },
+    { "expr": "panic",  "text": "待ちなさい。そのオーダーは許さない。患者さんも、あなたも、私が守るの。", "event": "pitfall" },
+    { "expr": "happy",  "text": "さすが私の研修医……完璧よ。もう、他の指導医には渡してあげない。", "event": "clear" }
+  ]
+}
