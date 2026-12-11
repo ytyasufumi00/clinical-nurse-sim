@@ -3,6 +3,7 @@
 // フロントエンドは Content-Type: text/plain で JSON 文字列を POST する（CORS プリフライト回避）
 //   { action: 'cases' }                                → { ok, cases: [公開情報のみ] }
 //   { action: 'chat', caseId, character, history, message } → { ok, result, pearl|null, character }
+//   { action: 'giveup', caseId }                       → { ok, pearl }（ギブアップ時に監修済み解説を返す）
 // =========================================================
 
 function doPost(e) {
@@ -13,6 +14,8 @@ function doPost(e) {
         return jsonOut_({ ok: true, cases: listPublicCases_() });
       case 'chat':
         return jsonOut_(handleChat_(body));
+      case 'giveup':
+        return jsonOut_(handleGiveUp_(body));
       case 'importCases': // 管理用：症例下書きの一括追加（ADMIN_TOKEN 必須）
         return jsonOut_(importCases_(body));
       case 'updateCases': // 管理用：難易度など一部の列だけ書き換え（ADMIN_TOKEN 必須）
@@ -43,15 +46,23 @@ function handleChat_(body) {
   var result = callGemini_(buildSystemPrompt_(c, character), history, message);
 
   // 解説は AI に作らせず、症例データの監修済み固定テキストを返す
-  var pearl = null;
-  if (result.game_state === 'cleared' || result.game_state === 'failed') {
-    pearl = {
-      diagnosis: c.pearlDiagnosis,
-      pitfall: c.pearlPitfall,
-      clinicalPearl: c.pearlClinicalPearl
-    };
-  }
+  var pearl = (result.game_state === 'cleared' || result.game_state === 'failed') ? pearlOf_(c) : null;
   return { ok: true, result: result, pearl: pearl, character: character };
+}
+
+// ギブアップ：AI は呼ばず、監修済みの解説だけを返す
+function handleGiveUp_(body) {
+  var c = findCase_(String(body.caseId || ''));
+  if (!c) throw new Error('症例が見つかりません（無効化されたか削除された可能性があります）');
+  return { ok: true, pearl: pearlOf_(c) };
+}
+
+function pearlOf_(c) {
+  return {
+    diagnosis: c.pearlDiagnosis,
+    pitfall: c.pearlPitfall,
+    clinicalPearl: c.pearlClinicalPearl
+  };
 }
 
 function sanitizeHistory_(raw) {

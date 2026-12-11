@@ -3,13 +3,13 @@
 //   1. 常時ループ   … 呼吸・髪揺れ・まばたき（各 renderer と CSS が自前で動かす）
 //   2. 表情         … expr-* / int-*（AI の emotion ＋ 強さ）
 //   3. 発話・確認中 … speaking / thinking ＋ 口パク（lipsync.js）
-//   4. 単発演出     … ev-*（登場・警告・クリア・失敗）とカットイン。数秒で自動的に外れる
+//   4. 単発演出     … ev-*（登場・警告・クリア・失敗・ギブアップ）とカットイン。数秒で自動的に外れる
 // main.js はキャラの絵の中身を知らなくてよい（このファイルと renderer が受け持つ）
 // =========================================================
 import { createLipSync } from './lipsync.js';
 import { speak, cancelSpeech, speechAvailable } from './voice.js';
 
-const EVENT_MS = { enter: 1100, pitfall: 1500, clear: 1900, fail: 2100 };
+const EVENT_MS = { enter: 1100, pitfall: 1500, clear: 1900, fail: 2100, giveup: 1900 };
 const START_TIMEOUT_MS = 1500;   // 読み上げの onstart が来ないブラウザ対策
 const END_MARGIN_MS = 3000;
 
@@ -144,7 +144,7 @@ export function createDirector(stage) {
 
     stopSpeech,
 
-    /** 単発演出（enter / pitfall / clear / fail）。manifest.cutin に台詞があればカットインも出す */
+    /** 単発演出（enter / pitfall / clear / fail / giveup）。manifest.cutin に台詞があればカットインも出す */
     playEvent(name) {
       const ms = EVENT_MS[name];
       if (!ms || !ch) return;

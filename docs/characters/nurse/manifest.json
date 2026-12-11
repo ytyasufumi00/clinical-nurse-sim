@@ -3,18 +3,47 @@
   "name": "ナースちゃん",
   "logName": "ナース",
   "badge": "研修医 × ナースちゃん",
-  "difficulties": ["初級", "中級", "上級"],
+  "difficulties": [
+    "初級",
+    "中級",
+    "上級"
+  ],
   "renderer": "svg-nurse",
   "css": "style.css",
   "hud": "NURSE",
-  "expressions": ["normal", "hint", "worry", "panic", "happy"],
-  "fallback": { "surprised": "panic", "serious": "worry", "smug": "hint" },
+  "expressions": [
+    "normal",
+    "hint",
+    "worry",
+    "panic",
+    "happy"
+  ],
+  "fallback": {
+    "surprised": "panic",
+    "serious": "worry",
+    "smug": "hint"
+  },
   "voice": {
-    "normal": { "rate": 1.06, "pitch": 1.18 },
-    "hint":   { "rate": 1.06, "pitch": 1.2 },
-    "worry":  { "rate": 0.98, "pitch": 1.05 },
-    "panic":  { "rate": 1.22, "pitch": 1.32 },
-    "happy":  { "rate": 1.1,  "pitch": 1.28 }
+    "normal": {
+      "rate": 1.06,
+      "pitch": 1.18
+    },
+    "hint": {
+      "rate": 1.06,
+      "pitch": 1.2
+    },
+    "worry": {
+      "rate": 0.98,
+      "pitch": 1.05
+    },
+    "panic": {
+      "rate": 1.22,
+      "pitch": 1.32
+    },
+    "happy": {
+      "rate": 1.1,
+      "pitch": 1.28
+    }
   },
   "ui": {
     "hudTalking": "報告中",
@@ -25,18 +54,39 @@
     "loadError": "すみません先生、症例データを読み込めませんでした（{message}）",
     "fallbackReply": "先生、確認できました！",
     "clearedTitle": "🎉 診断・治療クリア！お見事です先生！",
-    "failedTitle": "🚨 禁忌・ピットフォールにより処置中断"
+    "failedTitle": "🚨 禁忌・ピットフォールにより処置中断",
+    "welcome": "先生、お疲れさまです！今日はどの難易度の症例から始めますか？",
+    "giveupTitle": "🏳️ ギブアップ — 解説で振り返りましょう",
+    "giveupLine": "大丈夫です先生、難しい症例でしたね。解説で一緒に振り返りましょう！"
   },
   "cutin": {
     "pitfall": "ストップです、先生！",
     "clear": "診断・治療クリア！",
-    "fail": "処置中断……"
+    "fail": "処置中断……",
+    "giveup": "解説で振り返りましょう！"
   },
   "demo": [
-    { "expr": "normal", "text": "先生、お疲れさまです！今日も一緒にしっかり診ていきましょうね。" },
-    { "expr": "hint",   "text": "あっ先生！そういえば、ご家族から気になる生活歴を聞いたんですよ！" },
-    { "expr": "worry",  "text": "うーん、バイタルが少し落ちてきましたね……早めに方針を決めましょうか。" },
-    { "expr": "panic",  "text": "まっ、待ってください先生！そのオーダー、今入れると危険じゃないですか！？", "event": "pitfall" },
-    { "expr": "happy",  "text": "さすが先生、完璧な診断と初期治療です！患者さんも落ち着きましたよ！", "event": "clear" }
+    {
+      "expr": "normal",
+      "text": "先生、お疲れさまです！今日も一緒にしっかり診ていきましょうね。"
+    },
+    {
+      "expr": "hint",
+      "text": "あっ先生！そういえば、ご家族から気になる生活歴を聞いたんですよ！"
+    },
+    {
+      "expr": "worry",
+      "text": "うーん、バイタルが少し落ちてきましたね……早めに方針を決めましょうか。"
+    },
+    {
+      "expr": "panic",
+      "text": "まっ、待ってください先生！そのオーダー、今入れると危険じゃないですか！？",
+      "event": "pitfall"
+    },
+    {
+      "expr": "happy",
+      "text": "さすが先生、完璧な診断と初期治療です！患者さんも落ち着きましたよ！",
+      "event": "clear"
+    }
   ]
 }

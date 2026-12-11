@@ -17,6 +17,11 @@
         <span class="badge" id="brandBadge">研修医 × ナースちゃん</span>
       </div>
       <div class="top-controls">
+        <div class="start-btns" role="group" aria-label="症例スタート">
+          <button class="btn-start" data-mode="all" type="button">🎲 ランダム</button>
+          <button class="btn-start easy" data-mode="easy" type="button">🔰 初級</button>
+          <button class="btn-start hard" data-mode="hard" type="button">🔥 中・上級</button>
+        </div>
         <select id="caseSelect" aria-label="症例選択"></select>
         <select id="charSelect" aria-label="相棒の選択">
           <option value="auto">相棒：おまかせ（難易度で自動）</option>
@@ -41,6 +46,32 @@
 
           <!-- 相棒キャラ（js/director.js が manifest に応じた描画モジュールを差し込む） -->
           <div class="char-slot" id="charSlot"></div>
+
+          <!-- 起動時の開始画面 -->
+          <div class="start-screen" id="startScreen">
+            <div class="ss-title">症例を選んでスタート</div>
+            <div class="ss-sub">難易度を選ぶと、その中からランダムに出題します</div>
+            <div class="ss-btns">
+              <button class="btn-start big" data-mode="all" type="button">🎲 ランダム<small id="countAll"></small></button>
+              <button class="btn-start big easy" data-mode="easy" type="button">🔰 初級<small id="countEasy"></small></button>
+              <button class="btn-start big hard" data-mode="hard" type="button">🔥 中・上級<small id="countHard"></small></button>
+            </div>
+            <div class="ss-note">上のプルダウンから症例を指定して始めることもできます</div>
+          </div>
+
+          <!-- 症例開始アニメーション（クリック／タップでスキップ） -->
+          <div class="case-intro" id="caseIntro" aria-hidden="true">
+            <svg class="ci-ecg" viewBox="0 0 400 60" preserveAspectRatio="none">
+              <path d="M0,32 L110,32 L122,32 L130,26 L138,32 L150,32 L158,6 L168,56 L176,32 L196,32 L206,24 L216,32 L270,32 L282,32 L290,26 L298,32 L310,32 L318,6 L328,56 L336,32 L400,32" />
+            </svg>
+            <div class="ci-label">CASE START</div>
+            <div class="ci-card">
+              <div class="ci-meta"><span class="ci-badge" id="ciBadge"></span><span id="ciDept"></span></div>
+              <div class="ci-title" id="ciTitle"></div>
+              <div class="ci-vitals" id="ciVitals"></div>
+            </div>
+            <div class="ci-skip">タップでスキップ</div>
+          </div>
 
           <!-- カットイン（警告・クリア・失敗の決め台詞） -->
           <div class="cutin" id="cutin" aria-hidden="true"><span class="cutin-name"></span><span class="cutin-line"></span></div>
@@ -68,6 +99,7 @@
           <button class="chip" data-quick="血液検査（血算・生化学・電解質・血液ガス）と尿検査をオーダーします。" type="button">🧪 採血・尿検査</button>
           <button class="chip" data-quick="画像検査（CTやMRIなど）の結果を確認したいです。" type="button">🩻 画像オーダー</button>
           <button class="chip" data-quick="ちょっと迷っています。気になるポイントやヒントはありますか？" type="button">💡 ヒントを聞く</button>
+          <button class="chip chip-giveup" id="giveUpBtn" type="button">🏳️ ギブアップ（解説を見る）</button>
         </div>
 
         <!-- 入力欄 -->
@@ -108,7 +140,7 @@
             <div id="pearlText"></div>
           </div>
           <div class="pearl-actions">
-            <button class="btn-primary" id="nextCaseBtn" type="button">次の症例へ進む</button>
+            <button class="btn-primary" id="nextCaseBtn" type="button">同じ条件で次の症例へ</button>
             <button class="btn-sub" id="retryCaseBtn" type="button">この症例をもう一度</button>
           </div>
         </div>

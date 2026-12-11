@@ -2,7 +2,7 @@
 // ゲーム進行・画面更新
 // キャラの見た目・声・演出は director.js（と各キャラの manifest / renderer）に任せる
 // =========================================================
-import { fetchCases, sendChat, isDemoMode } from './api.js';
+import { fetchCases, sendChat, giveUp, isDemoMode } from './api.js';
 import { loadCharacters, resolveCharacter, fill, AUTO } from './characters.js';
 import { createDirector } from './director.js';
 import { initVoice } from './voice.js';
@@ -24,7 +24,16 @@ const ui = {
   log: el('log'),
   msgInput: el('msgInput'),
   sendBtn: el('sendBtn'),
-  chips: document.querySelectorAll('.chip'),
+  chips: document.querySelectorAll('.chip[data-quick]'),
+  giveUpBtn: el('giveUpBtn'),
+  startBtns: document.querySelectorAll('.btn-start'),
+  startScreen: el('startScreen'),
+  caseIntro: el('caseIntro'),
+  ciBadge: el('ciBadge'),
+  ciDept: el('ciDept'),
+  ciTitle: el('ciTitle'),
+  ciVitals: el('ciVitals'),
+  counts: { all: el('countAll'), easy: el('countEasy'), hard: el('countHard') },
   caseTitle: el('caseTitleLabel'),
   statusPill: el('patientStatusPill'),
   patientIntro: el('patientIntro'),
@@ -58,8 +67,19 @@ const EMPTY_FINDINGS = 'まだ追加所見はありません。問診・身体�
 let cases = [];
 let chars = new Map();   // id → manifest
 let pref = AUTO;         // 相棒プルダウンの選択
+const INTRO_MS = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 900 : 2600;
+// 開始ボタンの出題範囲（難易度の空欄は中級扱い）
+const MODES = {
+  all:  () => true,
+  easy: c => (c.difficulty || '中級') === '初級',
+  hard: c => (c.difficulty || '中級') !== '初級'
+};
+
 const state = {
-  caseIdx: 0,
+  caseIdx: -1,   // -1＝まだ症例を始めていない
+  mode: null,    // 直近の開始ボタン（all / easy / hard）。プルダウンで選んだときは null
+  played: new Set(), // この訪問で出題済みの症例 id（ランダムで同じ症例が続かないように）
+  intro: false,  // 開始アニメーション中
   history: [],   // {role:'user'|'model', text}
   findings: [],
   turn: 0,
@@ -109,11 +129,15 @@ function renderFindings() {
 }
 
 function updateControls() {
-  const locked = state.busy || state.finished || cases.length === 0;
+  const noCase = state.caseIdx < 0 || cases.length === 0;
+  const locked = state.busy || state.finished || state.intro || noCase;
   ui.sendBtn.disabled = locked;
-  ui.msgInput.disabled = state.finished || cases.length === 0;
+  ui.msgInput.disabled = state.finished || noCase;
   ui.chips.forEach(c => { c.disabled = locked; });
-  if (persona()) director.setIdleLabel(state.finished ? '症例終了' : '待機中');
+  ui.giveUpBtn.disabled = locked;
+  ui.resetBtn.disabled = noCase || state.busy;
+  ui.startBtns.forEach(b => { b.disabled = state.busy || !cases.some(MODES[b.dataset.mode]); });
+  if (persona()) director.setIdleLabel(state.finished ? '症例終了' : noCase ? '症例選択中' : '待機中');
 }
 
 function showPitfall(message) {
@@ -132,17 +156,20 @@ function intensityFor(emotion) {
   return Math.min(2, state.pitfalls + Math.max(0, state.worryStreak - 1));
 }
 
-// クリア／失敗時の解説。本文は GAS が返す症例データの固定テキストのみを表示する
-function showPearl(cleared, pearl) {
+// クリア／失敗／ギブアップ時の解説。本文は GAS が返す症例データの固定テキストのみを表示する
+const PEARL_TITLE = { cleared: 'clearedTitle', failed: 'failedTitle', giveup: 'giveupTitle' };
+function showPearl(outcome, pearl) {
+  const cleared = outcome === 'cleared';
   state.finished = true;
-  ui.pearlPanel.classList.toggle('failed', !cleared);
+  ui.pearlPanel.classList.toggle('failed', outcome === 'failed');
+  ui.pearlPanel.classList.toggle('giveup', outcome === 'giveup');
   ui.pearlPanel.classList.add('show');
-  ui.pearlResultTitle.textContent = cleared ? persona().ui.clearedTitle : persona().ui.failedTitle;
-  ui.pearlScore.textContent = `${state.turn}ターン / 警告${state.pitfalls}回`;
+  ui.pearlResultTitle.textContent = persona().ui[PEARL_TITLE[outcome]];
+  ui.pearlScore.textContent = `${state.turn}ターン / 警告${state.pitfalls}回${outcome === 'giveup' ? ' / ギブアップ' : ''}`;
   ui.pearlDiagnosis.textContent = pearl?.diagnosis || '（解説を取得できませんでした）';
   ui.pearlPitfall.textContent = pearl?.pitfall || '';
   ui.pearlText.textContent = pearl?.clinicalPearl || '';
-  setStatus(cleared ? 'cleared' : 'critical');
+  setStatus(cleared ? 'cleared' : outcome === 'failed' ? 'critical' : 'caution');
   setTimeout(() => ui.pearlPanel.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
 }
 
@@ -173,10 +200,13 @@ function buildCharSelect() {
 // ---------------------------------------------------------
 // 症例の読み込み
 // ---------------------------------------------------------
-function loadCase(idx) {
+function loadCase(idx, { intro = false } = {}) {
   if (!cases.length) return;
+  endIntro(false);
   state.caseIdx = idx;
   const c = cases[idx];
+  state.played.add(c.id);
+  ui.startScreen.classList.remove('show');
   director.stopSpeech();
   director.setThinking(false);
   applyCharacter(resolveCharacter(pref, c.difficulty, chars));
@@ -194,17 +224,101 @@ function loadCase(idx) {
   ui.turnBadge.textContent = 'TURN 0';
   setStatus('caution');
   director.setExpression('normal');
-  director.playEvent('enter');
   renderFindings();
   hidePitfall();
-  ui.pearlPanel.classList.remove('show', 'failed');
+  ui.pearlPanel.classList.remove('show', 'failed', 'giveup');
   ui.rawJson.textContent = '{}';
 
   ui.log.innerHTML = '';
   const opening = fill(persona().ui.opening, { openingLine: c.openingLine });
   ui.bubble.textContent = opening;
   addLog('ai', `${persona().logName}：${opening}`);
+  if (intro) playIntro(c);
+  else director.playEvent('enter');
   updateControls();
+}
+
+// ---------------------------------------------------------
+// 症例の開始（ランダム出題・開始アニメーション）
+// ---------------------------------------------------------
+/** 進行中の症例があれば、やめてよいか確認する */
+function confirmLeave() {
+  if (state.caseIdx < 0 || state.finished || state.turn === 0) return true;
+  return confirm('進行中の症例を終了して、新しい症例を始めますか？');
+}
+
+/** 出題範囲からランダムに1例選んで始める（この訪問でまだ出ていない症例を優先） */
+function startRandom(mode) {
+  if (state.busy || !confirmLeave()) return;
+  const pool = cases.map((c, i) => i).filter(i => MODES[mode](cases[i]));
+  if (!pool.length) {
+    addLog('sys', 'この難易度の症例はまだありません。');
+    return;
+  }
+  let candidates = pool.filter(i => !state.played.has(cases[i].id) && i !== state.caseIdx);
+  if (!candidates.length) {
+    // 一巡したら出題済みの記録をリセット（直前の症例だけは避ける）
+    pool.forEach(i => state.played.delete(cases[i].id));
+    candidates = pool.length > 1 ? pool.filter(i => i !== state.caseIdx) : pool;
+  }
+  state.mode = mode;
+  loadCase(candidates[Math.floor(Math.random() * candidates.length)], { intro: true });
+}
+
+let introTimer = 0;
+function playIntro(c) {
+  ui.ciBadge.className = `ci-badge diff-${DIFF_CLASS[c.difficulty] || 'mid'}`;
+  ui.ciBadge.textContent = c.difficulty || '中級';
+  ui.ciDept.textContent = c.department || '';
+  ui.ciTitle.textContent = c.title;
+  ui.ciVitals.textContent = c.initialVitals;
+  state.intro = true;
+  ui.caseIntro.classList.remove('play');
+  void ui.caseIntro.offsetWidth; // 連続で始めてもアニメーションを最初から再生する
+  ui.caseIntro.style.setProperty('--intro-ms', `${INTRO_MS}ms`);
+  ui.caseIntro.classList.add('play');
+  clearTimeout(introTimer);
+  introTimer = setTimeout(() => endIntro(true), INTRO_MS);
+}
+
+/** 開始アニメーションを終える。enter=true なら相棒の登場演出につなぐ */
+function endIntro(enter) {
+  clearTimeout(introTimer);
+  if (!state.intro) return;
+  state.intro = false;
+  ui.caseIntro.classList.remove('play');
+  if (enter) {
+    director.playEvent('enter');
+    updateControls();
+    if (window.matchMedia('(pointer: fine)').matches) ui.msgInput.focus();
+  }
+}
+
+// ---------------------------------------------------------
+// ギブアップ（AI は呼ばず、監修済みの解説だけを受け取る）
+// ---------------------------------------------------------
+async function doGiveUp() {
+  if (state.busy || state.finished || state.intro || state.caseIdx < 0) return;
+  if (!confirm('ギブアップして解説を表示しますか？')) return;
+  const c = cases[state.caseIdx];
+  const who = persona();
+  state.busy = true;
+  updateControls();
+  try {
+    const pearl = await giveUp(c.id);
+    addLog('sys', 'ギブアップしました。解説を確認しましょう。');
+    director.setExpression('worry');
+    hidePitfall();
+    say(who.ui.giveupLine, 'worry');
+    director.playEvent('giveup');
+    addLog('ai', `${who.logName}：${who.ui.giveupLine}`);
+    showPearl('giveup', pearl);
+  } catch (err) {
+    addLog('sys', `通信エラー：${err.message}`);
+  } finally {
+    state.busy = false;
+    updateControls();
+  }
 }
 
 // ---------------------------------------------------------
@@ -257,10 +371,10 @@ async function sendOrder() {
 
     if (result.game_state === 'cleared') {
       director.playEvent('clear');
-      showPearl(true, pearl);
+      showPearl('cleared', pearl);
     } else if (result.game_state === 'failed') {
       director.playEvent('fail');
-      showPearl(false, pearl);
+      showPearl('failed', pearl);
     } else if (result.pitfall_triggered) {
       director.playEvent('pitfall');
     }
@@ -294,12 +408,24 @@ ui.chips.forEach(btn => {
     ui.msgInput.focus();
   });
 });
-ui.caseSelect.addEventListener('change', () => loadCase(Number(ui.caseSelect.value)));
-ui.resetBtn.addEventListener('click', () => loadCase(state.caseIdx));
+ui.caseSelect.addEventListener('change', () => {
+  if (ui.caseSelect.value === '') return;
+  if (state.busy || !confirmLeave()) {
+    ui.caseSelect.value = state.caseIdx >= 0 ? String(state.caseIdx) : '';
+    return;
+  }
+  state.mode = null;
+  loadCase(Number(ui.caseSelect.value), { intro: true });
+});
+ui.startBtns.forEach(b => b.addEventListener('click', () => startRandom(b.dataset.mode)));
+ui.caseIntro.addEventListener('click', () => endIntro(true));
+ui.giveUpBtn.addEventListener('click', doGiveUp);
+ui.resetBtn.addEventListener('click', () => { if (state.caseIdx >= 0 && !state.busy) loadCase(state.caseIdx); });
 ui.retryCaseBtn.addEventListener('click', () => loadCase(state.caseIdx));
 ui.nextCaseBtn.addEventListener('click', () => {
-  loadCase((state.caseIdx + 1) % cases.length);
   ui.stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (state.mode) startRandom(state.mode);
+  else loadCase((state.caseIdx + 1) % cases.length, { intro: true });
 });
 
 // API なしで表情・演出・音声を試せるデモ（表示中の相棒のセリフで）
@@ -322,7 +448,11 @@ ui.charSelect.addEventListener('change', () => {
   }
   pref = ui.charSelect.value;
   try { localStorage.setItem(PREF_KEY, pref); } catch (_) { /* 保存できなくても続行 */ }
-  if (!cases.length) { applyCharacter(resolveCharacter(pref, '中級', chars)); return; }
+  if (state.caseIdx < 0) {
+    applyCharacter(resolveCharacter(pref, '中級', chars));
+    ui.bubble.textContent = persona().ui.welcome;
+    return;
+  }
   loadCase(state.caseIdx);
   const want = chars.get(pref);
   if (want && persona().id !== want.id) {
@@ -360,6 +490,7 @@ async function boot() {
     cases = await fetchCases();
     if (!cases.length) throw new Error('有効な症例がありません（スプレッドシートの enabled を確認してください）');
     ui.caseSelect.innerHTML = '';
+    ui.caseSelect.appendChild(new Option('症例を指定して開始…', ''));
     cases.forEach((c, i) => {
       const opt = document.createElement('option');
       opt.value = String(i);
@@ -367,7 +498,14 @@ async function boot() {
       opt.textContent = `【${tags}】${c.title}`;
       ui.caseSelect.appendChild(opt);
     });
-    loadCase(0);
+    Object.entries(ui.counts).forEach(([mode, node]) => {
+      node.textContent = `${cases.filter(MODES[mode]).length}例`;
+    });
+    ui.bubble.textContent = persona().ui.welcome;
+    ui.patientIntro.innerHTML = '<span class="patient-placeholder">「ランダム」「初級」「中・上級」のボタンで症例を始めると、ここに患者情報が表示されます。</span>';
+    ui.patientVitals.textContent = '';
+    ui.startScreen.classList.add('show');
+    updateControls();
   } catch (err) {
     cases = [];
     ui.bubble.textContent = fill(persona().ui.loadError, { message: err.message });

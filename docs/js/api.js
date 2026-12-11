@@ -57,6 +57,13 @@ export async function sendChat(caseId, history, message, character = 'nurse') {
   return { result: data.result, pearl: data.pearl || null };
 }
 
+/** ギブアップ：監修済みの解説（確定診断・ピットフォール・パール）を受け取る */
+export async function giveUp(caseId) {
+  if (isDemoMode) return DEMO_PEARL;
+  const data = await post({ action: 'giveup', caseId });
+  return data.pearl;
+}
+
 // ---------------------------------------------------------
 // デモモード（GAS_URL 未設定時）：通信せず UI だけ確認するための仮データ
 // ---------------------------------------------------------
@@ -70,6 +77,12 @@ const DEMO_CASES = [
     openingLine: '先生、お疲れさまです！今はデモモードなので、表情や読み上げの確認だけできますよ。'
   }
 ];
+
+const DEMO_PEARL = {
+  diagnosis: '（デモ）ここに症例データの「確定診断・必須治療」がそのまま表示されます。',
+  pitfall: '（デモ）ここに症例データの「ピットフォール解説」が表示されます。',
+  clinicalPearl: '（デモ）ここに症例データの「クリニカルパール」が表示されます。'
+};
 
 async function demoReply(message) {
   await new Promise(r => setTimeout(r, 700));
@@ -86,12 +99,6 @@ async function demoReply(message) {
       pitfall_message: '',
       game_state: wantsClear ? 'cleared' : 'playing'
     },
-    pearl: wantsClear
-      ? {
-          diagnosis: '（デモ）ここに症例データの「確定診断・必須治療」がそのまま表示されます。',
-          pitfall: '（デモ）ここに症例データの「ピットフォール解説」が表示されます。',
-          clinicalPearl: '（デモ）ここに症例データの「クリニカルパール」が表示されます。'
-        }
-      : null
+    pearl: wantsClear ? DEMO_PEARL : null
   };
 }
