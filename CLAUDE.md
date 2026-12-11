@@ -83,7 +83,8 @@
   - Internal Medicine（J-STAGE、症例報告 約555件・全文取得可）：日本の診療に直結するが希少・専門例が多い → 上級。厳選が必要。
   - JGIM Exercises in Clinical Reasoning（約85件中、全文取得可は1割弱）：推論の質は最高だが診断で終わる例が多い → 上級・少数。
   - MedCaseReasoning：症例報告ベースで中〜上級。
-
+- 難易度（2026-12-11 導入）：`difficulty` 列（初級/中級/上級、空欄＝中級）。プロンプトの DIFFICULTY_GUIDE でナースのヒント量が変わる（初級＝抜けを指摘し所見の意味を添える、上級＝聞かれたことだけ）。危険オーダーの警告は全難易度で必須。既存症例の難易度変更は `push_cases.py --update`（difficulty のみ書き換え可）。
+- 初級症例はガイドライン準拠のオリジナル（論文の症例は希少例が多く初級に向かない）：Case 13〜17（basic_hyperkalemia, basic_hyponatremia, basic_dka, basic_obstructive_pyelo, basic_anaphylaxis）。
 ## 8. 開発ルール
 - git identity は `ytyasufumi00` / `yt.yasufumi00@gmail.com`（本名・病院メールを混入させない）。
 - やりとりは日本語で行う。
