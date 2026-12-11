@@ -390,6 +390,11 @@ body {
   .case-intro.play .ci-ecg path, .case-intro.play .ci-label, .case-intro.play .ci-card { animation-duration: 0.01s; animation-delay: 0s; }
 }
 
+.rate-ctrl { display: inline-flex; align-items: center; gap: 4px; }
+.rate-ctrl input[type=range] { width: 96px; accent-color: var(--primary); }
+.rate-ctrl output { min-width: 34px; font-weight: 700; color: var(--primary-dark); }
+#replayBtn { padding: 4px 9px; font-size: 11px; }
+
 .speech-bubble {
   margin-top: 6px;
   width: 100%;

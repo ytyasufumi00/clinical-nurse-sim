@@ -5,7 +5,7 @@
 import { fetchCases, sendChat, giveUp, isDemoMode } from './api.js';
 import { loadCharacters, resolveCharacter, fill, AUTO } from './characters.js';
 import { createDirector } from './director.js';
-import { initVoice } from './voice.js';
+import { initVoice, getRateScale, setRateScale } from './voice.js';
 
 const el = id => document.getElementById(id);
 const ui = {
@@ -21,6 +21,9 @@ const ui = {
   pitfallBanner: el('pitfallBanner'),
   voiceSelect: el('voiceSelect'),
   ttsOn: el('ttsOn'),
+  rateRange: el('rateRange'),
+  rateValue: el('rateValue'),
+  replayBtn: el('replayBtn'),
   log: el('log'),
   msgInput: el('msgInput'),
   sendBtn: el('sendBtn'),
@@ -93,7 +96,11 @@ const persona = () => director.character;
 // ---------------------------------------------------------
 // 表示ヘルパー
 // ---------------------------------------------------------
+let lastLine = null;      // 直前の台詞（「もう一度」ボタン・速度変更時の再生用）
+let pendingOpening = null; // 開始アニメーション後に読み上げる冒頭台詞
+
 function say(text, emotion) {
+  lastLine = { text, emotion };
   ui.bubble.textContent = text;
   director.say(text, emotion, { tts: ui.ttsOn.checked });
 }
@@ -231,10 +238,18 @@ function loadCase(idx, { intro = false } = {}) {
 
   ui.log.innerHTML = '';
   const opening = fill(persona().ui.opening, { openingLine: c.openingLine });
-  ui.bubble.textContent = opening;
   addLog('ai', `${persona().logName}：${opening}`);
-  if (intro) playIntro(c);
-  else director.playEvent('enter');
+  if (intro) {
+    // 冒頭台詞は開始アニメーションが終わってから読み上げる
+    ui.bubble.textContent = opening;
+    lastLine = { text: opening, emotion: 'normal' };
+    pendingOpening = lastLine;
+    playIntro(c);
+  } else {
+    pendingOpening = null;
+    director.playEvent('enter');
+    say(opening, 'normal');
+  }
   updateControls();
 }
 
@@ -287,8 +302,11 @@ function endIntro(enter) {
   if (!state.intro) return;
   state.intro = false;
   ui.caseIntro.classList.remove('play');
+  const line = pendingOpening;
+  pendingOpening = null;
   if (enter) {
     director.playEvent('enter');
+    if (line) say(line.text, line.emotion);
     updateControls();
     if (window.matchMedia('(pointer: fine)').matches) ui.msgInput.focus();
   }
@@ -450,7 +468,7 @@ ui.charSelect.addEventListener('change', () => {
   try { localStorage.setItem(PREF_KEY, pref); } catch (_) { /* 保存できなくても続行 */ }
   if (state.caseIdx < 0) {
     applyCharacter(resolveCharacter(pref, '中級', chars));
-    ui.bubble.textContent = persona().ui.welcome;
+    say(persona().ui.welcome, 'normal');
     return;
   }
   loadCase(state.caseIdx);
@@ -459,6 +477,14 @@ ui.charSelect.addEventListener('change', () => {
     addLog('sys', `${want.name}は${want.difficulties.join('・')}の症例を担当します。この症例は${persona().name}が担当します。`);
   }
 });
+
+// 読み上げの速さ（倍率は端末に保存）。離したときに直前の台詞をその速さで読み直す
+function showRate(v) { ui.rateValue.textContent = `${Number(v).toFixed(1)}×`; }
+ui.rateRange.value = String(getRateScale());
+showRate(getRateScale());
+ui.rateRange.addEventListener('input', () => showRate(setRateScale(ui.rateRange.value)));
+ui.rateRange.addEventListener('change', () => { if (lastLine && ui.ttsOn.checked) say(lastLine.text, lastLine.emotion); });
+ui.replayBtn.addEventListener('click', () => { if (lastLine) say(lastLine.text, lastLine.emotion); });
 
 // ---------------------------------------------------------
 // 起動
@@ -501,7 +527,8 @@ async function boot() {
     Object.entries(ui.counts).forEach(([mode, node]) => {
       node.textContent = `${cases.filter(MODES[mode]).length}例`;
     });
-    ui.bubble.textContent = persona().ui.welcome;
+    ui.bubble.textContent = persona().ui.welcome; // 起動直後はまだ操作がないので読み上げない（ブラウザが許可しない）
+    lastLine = { text: persona().ui.welcome, emotion: 'normal' };
     ui.patientIntro.innerHTML = '<span class="patient-placeholder">「ランダム」「初級」「中・上級」のボタンで症例を始めると、ここに患者情報が表示されます。</span>';
     ui.patientVitals.textContent = '';
     ui.startScreen.classList.add('show');

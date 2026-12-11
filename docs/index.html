@@ -87,6 +87,11 @@
           <span>音声:</span>
           <select id="voiceSelect" aria-label="読み上げ音声"></select>
           <label><input type="checkbox" id="ttsOn" checked /> 読み上げON</label>
+          <label class="rate-ctrl">速さ
+            <input type="range" id="rateRange" min="0.6" max="1.8" step="0.1" value="1" aria-label="読み上げの速さ" />
+            <output id="rateValue">1.0×</output>
+          </label>
+          <button class="btn-sub" id="replayBtn" type="button" title="直前の台詞をもう一度読み上げる">🔁 もう一度</button>
         </div>
 
         <!-- チャットログ -->

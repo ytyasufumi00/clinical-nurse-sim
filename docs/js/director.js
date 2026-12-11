@@ -7,7 +7,7 @@
 // main.js はキャラの絵の中身を知らなくてよい（このファイルと renderer が受け持つ）
 // =========================================================
 import { createLipSync } from './lipsync.js';
-import { speak, cancelSpeech, speechAvailable } from './voice.js';
+import { speak, cancelSpeech, speechAvailable, effectiveRate } from './voice.js';
 
 const EVENT_MS = { enter: 1100, pitfall: 1500, clear: 1900, fail: 2100, giveup: 1900 };
 const START_TIMEOUT_MS = 1500;   // 読み上げの onstart が来ないブラウザ対策
@@ -110,7 +110,8 @@ export function createDirector(stage) {
     say(text, emotion, { tts = true } = {}) {
       stopSpeech();
       const token = speechToken;
-      const tone = ch.voice?.[emotion] || ch.voice?.normal || { rate: 1, pitch: 1 };
+      const base = ch.voice?.[emotion] || ch.voice?.normal || { rate: 1, pitch: 1 };
+      const tone = { rate: effectiveRate(base.rate), pitch: base.pitch }; // 画面の速度スライダーを反映
       const alive = () => token === speechToken;
 
       const begin = () => {
