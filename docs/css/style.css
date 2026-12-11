@@ -711,3 +711,7 @@ pre#rawJson {
   .btn-primary { padding: 10px 14px; font-size: 14px; white-space: nowrap; }
   .chip { padding: 7px 11px; font-size: 12px; }
 }
+
+/* 読み上げ失敗の表示（voice.js が音声バーに追加） */
+.voice-status { color: #b42318; font-size: 12px; font-weight: 700; }
+.voice-status[hidden] { display: none; }
