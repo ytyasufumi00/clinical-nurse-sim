@@ -114,7 +114,36 @@ function resolveCharacter_(requested, c) {
   return special || best;
 }
 
-function buildSystemPrompt_(c, character) {
+// ふざけた発言・無茶ぶりへの対応。この症例で何回目かで段階が変わる（1〜3回目／4〜6回目／7回目以降）
+function jokeGuide_(jokeCount) {
+  var next = jokeCount + 1;
+  var stage;
+  if (next <= 3) {
+    stage = [
+      '今回が該当すれば' + next + '回目なので「ノリツッコミ」で返す：まずキャラの口調のまま一瞬ノリよく乗ってみせ、すぐに「……って、何をやらせるんですか！」のように鋭くツッコんで、診療に話を戻す。明るく楽しい雰囲気で。emotion は happy か hint。'
+    ];
+  } else if (next <= 6) {
+    stage = [
+      '今回が該当すれば' + next + '回目なので「冷静に対応」する：もう乗らない。落ち着いた口調で短く受け流し（例：「その話はあとにしましょう」）、患者さんの診療に戻るよう促す。ツッコミや冗談は言わない。emotion は normal か worry。'
+    ];
+  } else {
+    stage = [
+      '今回が該当すれば' + next + '回目なので「激怒」する：キャラの口調のまま本気で怒り、強く厳しく叱る（例：「いい加減にしてください！患者さんが目の前で苦しんでいるんですよ！」。語尾や呼び方はキャラに合わせる）。患者さんが待っていることを伝え、真剣に診療へ戻るよう求める。emotion は panic（ただし pitfall_triggered は false のまま）。',
+      '激怒しても、人格否定・侮辱・暴言・脅し・体罰をほのめかす表現は絶対に使わない（怒る対象は「今の態度」だけ）。'
+    ];
+  }
+  return [
+    '【ふざけた発言・無茶ぶりへの対応】',
+    '- 該当するもの：診療と関係のない冗談・悪ふざけ、医学的にありえないふざけた指示、相棒への無茶ぶり（歌って・踊って・ダジャレを言って・告白して など）。',
+    '- 該当しないもの：真剣な問診・診察・検査・治療の指示（的外れ・不正確でも真剣なら該当しない）、医学的な質問、ヒントの依頼、雑談まじりでも診療の指示を含むもの。',
+    '- 患者に危険なオーダーは冗談の形でもピットフォールとして扱う（pitfall の判定を優先し、off_task は false）。',
+    '- 該当したら off_task=true、それ以外は false。off_task=true のときは new_findings を空配列にし、game_state は playing のままにする。',
+    '- この症例でこれまで該当した回数：' + jokeCount + '回。',
+    stage.map(function (s) { return '- ' + s; }).join('\n')
+  ].join('\n');
+}
+
+function buildSystemPrompt_(c, character, jokeCount) {
   var guide = DIFFICULTY_GUIDE[c.difficulty] || DIFFICULTY_GUIDE['中級'];
   var persona = CHARACTER_PERSONA[character] || CHARACTER_PERSONA.nurse;
   return [
@@ -138,6 +167,8 @@ function buildSystemPrompt_(c, character) {
     '【クリア判定ルール】',
     c.clearRule,
     persona.clearNudge,
+    '',
+    jokeGuide_(jokeCount || 0),
     '',
     '【JSON出力ルール】',
     '- new_findings：今回のやり取りで新たにプレイヤーへ開示した患者の所見（病歴・身体所見・検査結果・画像結果）だけを短い箇条書き文字列の配列で返す。プレイヤーの診断・治療指示・ナースの助言は含めない（新規がなければ空配列 []）。',

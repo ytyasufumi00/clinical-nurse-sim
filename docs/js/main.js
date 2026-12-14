@@ -89,6 +89,7 @@ const state = {
   turn: 0,
   pitfalls: 0,
   worryStreak: 0, // worry が続いた回数（表情の強さに使う）
+  jokes: 0,      // この症例でふざけ・無茶ぶりと判定された回数（1〜3 ノリツッコミ／4〜6 冷静／7〜 激怒。GAS が段階を決める）
   busy: false,
   finished: false
 };
@@ -224,7 +225,7 @@ function loadCase(idx, { intro = false } = {}) {
   director.setThinking(false);
   applyCharacter(resolveCharacter(pref, c, chars), { reroll: true }); // おまかせなら症例ごとに相棒を選び直す（リセット・次の症例も）
 
-  Object.assign(state, { history: [], findings: [], turn: 0, pitfalls: 0, worryStreak: 0, busy: false, finished: false });
+  Object.assign(state, { history: [], findings: [], turn: 0, pitfalls: 0, worryStreak: 0, jokes: 0, busy: false, finished: false });
 
   ui.caseSelect.value = String(idx);
   ui.caseTitle.textContent = '';
@@ -367,7 +368,8 @@ async function sendOrder(quick) {
   ui.bubble.textContent = who.ui.thinking;
 
   try {
-    const { result, pearl } = await sendChat(c.id, state.history, text, who.id);
+    const { result, pearl } = await sendChat(c.id, state.history, text, who.id, state.jokes);
+    if (result.off_task) state.jokes += 1;
     ui.rawJson.textContent = JSON.stringify(result, null, 2);
 
     const emotion = result.game_state === 'cleared' ? 'happy'
@@ -377,7 +379,7 @@ async function sendOrder(quick) {
     state.worryStreak = emotion === 'worry' ? state.worryStreak + 1 : 0;
 
     director.setThinking(false);
-    director.setExpression(emotion, intensityFor(emotion));
+    director.setExpression(emotion, result.off_task && state.jokes >= 7 ? 2 : intensityFor(emotion)); // 激怒の段階は最大の強さで
     setStatus(result.patient_status);
     addLog('ai', `${who.logName}：${result.reply}`);
 

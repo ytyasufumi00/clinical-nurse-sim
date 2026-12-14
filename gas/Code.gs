@@ -2,7 +2,8 @@
 // Web API エントリポイント
 // フロントエンドは Content-Type: text/plain で JSON 文字列を POST する（CORS プリフライト回避）
 //   { action: 'cases' }                                → { ok, cases: [公開情報のみ] }
-//   { action: 'chat', caseId, character, history, message } → { ok, result, pearl|null, character }
+//   { action: 'chat', caseId, character, history, message, jokeCount } → { ok, result, pearl|null, character }
+//     jokeCount＝この症例でこれまでに off_task（ふざけ・無茶ぶり）と判定された回数
 //   { action: 'giveup', caseId }                       → { ok, pearl }（ギブアップ時に監修済み解説を返す）
 // =========================================================
 
@@ -43,7 +44,8 @@ function handleChat_(body) {
 
   var history = sanitizeHistory_(body.history);
   var character = resolveCharacter_(String(body.character || 'nurse'), c);
-  var result = callGemini_(buildSystemPrompt_(c, character), history, message);
+  var jokeCount = Math.max(0, Math.min(99, Math.floor(Number(body.jokeCount) || 0)));
+  var result = callGemini_(buildSystemPrompt_(c, character, jokeCount), history, message);
 
   // 解説は AI に作らせず、症例データの監修済み固定テキストを返す
   var pearl = (result.game_state === 'cleared' || result.game_state === 'failed') ? pearlOf_(c) : null;

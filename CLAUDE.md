@@ -90,6 +90,11 @@
 
 ---
 
+### 4e. ふざけた発言・無茶ぶりへの反応（2026-12-14 追加）
+- AI が毎回 `off_task`（ふざけ・無茶ぶりか）を判定して返す。フロントが症例ごとに回数（state.jokes、相棒を替えても引き継ぐ）を数え、`jokeCount` として GAS に送る。
+- GAS の `jokeGuide_` が回数から段階を決めてプロンプトに入れる：1〜3回目＝ノリツッコミ（happy/hint）、4〜6回目＝冷静に受け流す（normal/worry）、7回目以降＝激怒（panic、表情の強さ int-2。pitfall にはしない）。激怒でも人格否定・侮辱・暴言・脅しは禁止。
+- 危険なオーダーは冗談の形でもピットフォール扱いを優先する。
+
 ## 5. Gemini Structured Outputs の JSON スキーマ
 ```json
 {
@@ -99,7 +104,8 @@
   "new_findings": ["string (今回新たに開示した重要所見のみ)"],
   "pitfall_triggered": "boolean",
   "pitfall_message": "string (警告バナー表示用メッセージ)",
-  "game_state": "playing | cleared | failed"
+  "game_state": "playing | cleared | failed",
+  "off_task": "boolean (ふざけた発言・無茶ぶりなら true)"
 }
 ```
 

@@ -15,9 +15,10 @@ var RESPONSE_SCHEMA = {
     new_findings: { type: 'ARRAY', items: { type: 'STRING' } },
     pitfall_triggered: { type: 'BOOLEAN' },
     pitfall_message: { type: 'STRING' },
-    game_state: { type: 'STRING', enum: GAME_STATES }
+    game_state: { type: 'STRING', enum: GAME_STATES },
+    off_task: { type: 'BOOLEAN' } // ふざけた発言・無茶ぶりなら true（フロントが症例ごとに回数を数える）
   },
-  required: ['reply', 'emotion', 'patient_status', 'new_findings', 'pitfall_triggered', 'pitfall_message', 'game_state']
+  required: ['reply', 'emotion', 'patient_status', 'new_findings', 'pitfall_triggered', 'pitfall_message', 'game_state', 'off_task']
 };
 
 // 薬剤投与量など医療の話題で誤ブロックされないよう、高リスクのみブロック

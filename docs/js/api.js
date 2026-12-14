@@ -43,16 +43,18 @@ export async function fetchCases() {
  * @param {{role:'user'|'model', text:string}[]} history これまでの会話
  * @param {string} message 今回の指示
  * @param {string} character manifest の id（nurse / doctor / macho） 相棒（口調はサーバー側のプロンプトで切り替わる）
+ * @param {number} jokeCount この症例でこれまでにふざけ・無茶ぶり（off_task）と判定された回数
  * @returns {Promise<{result:object, pearl:object|null}>}
  */
-export async function sendChat(caseId, history, message, character = 'nurse') {
+export async function sendChat(caseId, history, message, character = 'nurse', jokeCount = 0) {
   if (isDemoMode) return demoReply(message);
   const data = await post({
     action: 'chat',
     caseId,
     character,
     history: history.slice(-HISTORY_LIMIT),
-    message
+    message,
+    jokeCount
   });
   return { result: data.result, pearl: data.pearl || null };
 }
@@ -96,6 +98,7 @@ async function demoReply(message) {
       patient_status: wantsClear ? 'cleared' : 'stable',
       new_findings: wantsClear ? [] : [`デモ所見：「${message.slice(0, 20)}」を受け付けました`],
       pitfall_triggered: false,
+      off_task: false,
       pitfall_message: '',
       game_state: wantsClear ? 'cleared' : 'playing'
     },
