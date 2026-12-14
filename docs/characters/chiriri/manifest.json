@@ -3,12 +3,7 @@
   "name": "チリリ",
   "logName": "チリリ",
   "badge": "研修医 × 見習いナースのチリリ",
-  "difficulties": [
-    "初級"
-  ],
-  "appearWhen": {
-    "caseNoMultipleOf": 3
-  },
+  "difficulties": ["初級"],
   "renderer": "svg-chiriri",
   "css": "style.css",
   "hud": "NURSE CHIRIRI",

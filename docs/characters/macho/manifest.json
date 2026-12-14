@@ -3,9 +3,7 @@
   "name": "獅子堂先生",
   "logName": "獅子堂",
   "badge": "研修医 × 獅子堂先生",
-  "difficulties": [
-    "上級"
-  ],
+  "difficulties": ["中級", "上級"],
   "renderer": "svg-macho",
   "css": "style.css",
   "hud": "DR.SHISHIDO",

@@ -204,10 +204,9 @@ function buildCharSelect() {
     opt.textContent = label;
     ui.charSelect.appendChild(opt);
   };
-  add(AUTO, '相棒：おまかせ（難易度で自動）');
+  add(AUTO, '相棒：おまかせ（難易度ごとにランダム）');
   chars.forEach(m => {
-    const all = m.difficulties.length >= 3;
-    add(m.id, `相棒：${m.name}${all ? '' : `（おまかせ時は${m.difficulties.join('・')}）`}`);
+    add(m.id, `相棒：${m.name}（おまかせ時は${m.difficulties.join('・')}）`);
   });
 }
 
@@ -223,7 +222,7 @@ function loadCase(idx, { intro = false } = {}) {
   ui.startScreen.classList.remove('show');
   director.stopSpeech();
   director.setThinking(false);
-  applyCharacter(resolveCharacter(pref, c, chars), { reroll: true }); // 見た目違いがあれば症例ごとに選び直す
+  applyCharacter(resolveCharacter(pref, c, chars), { reroll: true }); // おまかせなら症例ごとに相棒を選び直す（リセット・次の症例も）
 
   Object.assign(state, { history: [], findings: [], turn: 0, pitfalls: 0, worryStreak: 0, busy: false, finished: false });
 
@@ -349,15 +348,17 @@ async function doGiveUp() {
 // ---------------------------------------------------------
 // 指示の送信
 // ---------------------------------------------------------
-async function sendOrder() {
-  const text = ui.msgInput.value.trim();
+/** 指示を送る。quick（定型ボタンの文）を渡すとそれを送り、入力欄の書きかけはそのまま残す */
+async function sendOrder(quick) {
+  const isQuick = typeof quick === 'string';
+  const text = (isQuick ? quick : ui.msgInput.value).trim();
   if (!text || state.busy || state.finished || !cases.length) return;
 
   const c = cases[state.caseIdx];
   const who = persona();
   state.busy = true;
   state.turn += 1;
-  ui.msgInput.value = '';
+  if (!isQuick) ui.msgInput.value = '';
   ui.turnBadge.textContent = `TURN ${state.turn}`;
   addLog('user', `研修医：${text}`);
   updateControls();
@@ -407,7 +408,7 @@ async function sendOrder() {
     // 失敗したターンは数えない（入力を戻して再送しやすくする）
     state.turn -= 1;
     ui.turnBadge.textContent = `TURN ${state.turn}`;
-    ui.msgInput.value = text;
+    if (!isQuick) ui.msgInput.value = text; // 定型ボタンはもう一度押せばよいので、入力欄の書きかけを上書きしない
     addLog('sys', `通信エラー：${err.message}`);
     ui.bubble.textContent = fill(who.ui.errorReply, { message: err.message });
     director.setExpression('worry');
@@ -427,11 +428,7 @@ ui.msgInput.addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.isComposing) sendOrder();
 });
 ui.chips.forEach(btn => {
-  btn.addEventListener('click', () => {
-    if (state.busy || state.finished) return;
-    ui.msgInput.value = btn.dataset.quick;
-    ui.msgInput.focus();
-  });
+  btn.addEventListener('click', () => sendOrder(btn.dataset.quick)); // 押した時点でその指示を出したことにする
 });
 ui.caseSelect.addEventListener('change', () => {
   if (ui.caseSelect.value === '') return;
@@ -478,11 +475,11 @@ ui.charSelect.addEventListener('change', () => {
   pref = ui.charSelect.value;
   try { localStorage.setItem(PREF_KEY, pref); } catch (_) { /* 保存できなくても続行 */ }
   if (state.caseIdx < 0) {
-    applyCharacter(pref === AUTO ? resolveCharacter(AUTO, '中級', chars) : pref); // 症例前は選んだ相棒をそのまま見せる
+    applyCharacter(resolveCharacter(pref, '初級', chars, persona()?.id)); // 症例前は選んだ相棒をそのまま見せる
     say(persona().ui.welcome, 'normal');
     return;
   }
-  const id = resolveCharacter(pref, cases[state.caseIdx], chars);
+  const id = resolveCharacter(pref, cases[state.caseIdx], chars, persona().id); // おまかせに戻したときは、今の相棒が担当内ならそのまま
   if (id === persona().id) return;
 
   applyCharacter(id);
@@ -518,7 +515,7 @@ async function boot() {
   if (pref !== AUTO && !chars.has(pref)) pref = AUTO;
   buildCharSelect();
   ui.charSelect.value = pref;
-  applyCharacter(pref === AUTO ? resolveCharacter(AUTO, '初級', chars) : pref);
+  applyCharacter(resolveCharacter(pref, '初級', chars));
   director.setExpression('normal');
   director.playEvent('enter');
   renderFindings();

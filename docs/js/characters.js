@@ -50,36 +50,21 @@ export function fill(template, vars) {
   return String(template || '').replace(/\{(\w+)\}/g, (_, k) => (k in vars ? vars[k] : ''));
 }
 
-/** 症例タイトルの「Case 12：…」から症例番号を取り出す（無ければ null） */
-export function caseNoOf(c) {
-  const m = String(c?.title || '').match(/Case\s*(\d+)/i);
-  return m ? Number(m[1]) : null;
-}
-
-/** manifest の appearWhen（出現条件）を満たすか。条件が無ければ常に true */
-function appears(m, c) {
-  const every = m.appearWhen?.caseNoMultipleOf;
-  if (!every) return true;
-  const no = caseNoOf(c);
-  return no != null && no % every === 0;
-}
-
 /**
- * 症例と好みから、実際に担当する相棒の id を決める（GAS の resolveCharacter_ と同じ規則）
- * - 指名した相棒は、症例の難易度に関係なくその相棒（出現条件も見ない）
- * - おまかせのとき：出現条件つきの相棒が条件を満たせば最優先。
- *   それ以外は、条件なしの中で担当難易度がいちばん少ない（＝専門的な）相棒
+ * 症例と好みから、実際に担当する相棒の id を決める
+ * - 指名した相棒は、症例の難易度に関係なくその相棒
+ * - おまかせ：manifest の difficulties にその難易度を持つ相棒の中からランダム
+ *   （初級＝ナースちゃん・チリリ、中級・上級＝紫苑先生・獅子堂先生。2026-12-14〜）
+ * - keep を渡すと、おまかせでも keep がその難易度の担当ならそのまま（症例の途中で「おまかせ」に戻したとき用）
+ * GAS へは決まった相棒の id を送るので、GAS 側の resolveCharacter_ はそれをそのまま使う
  * @param {string} pref 好み（AUTO か id）
- * @param {object|string} c 症例（title と difficulty を見る）。難易度の文字列だけでもよい
+ * @param {object|string} c 症例（difficulty を見る）。難易度の文字列だけでもよい
+ * @param {string} [keep] 今の相棒の id
  */
-export function resolveCharacter(pref, c, chars) {
-  const cs = typeof c === 'string' ? { difficulty: c } : (c || {});
-  const diff = cs.difficulty || '中級';
-  const can = m => !!m && m.difficulties.includes(diff);
+export function resolveCharacter(pref, c, chars, keep) {
+  const diff = (typeof c === 'string' ? c : c?.difficulty) || '中級';
   if (pref !== AUTO && chars.has(pref)) return pref;
-  const all = [...chars.values()].filter(can);
-  const special = all.find(m => m.appearWhen && appears(m, cs));
-  if (special) return special.id;
-  const plain = all.filter(m => !m.appearWhen).sort((a, b) => a.difficulties.length - b.difficulties.length);
-  return plain[0]?.id || 'nurse';
+  const pool = [...chars.values()].filter(m => m.difficulties.includes(diff)).map(m => m.id);
+  if (keep && pool.includes(keep)) return keep;
+  return pool.length ? pool[Math.floor(Math.random() * pool.length)] : 'nurse';
 }

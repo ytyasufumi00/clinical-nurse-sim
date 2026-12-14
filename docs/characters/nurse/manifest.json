@@ -3,11 +3,7 @@
   "name": "ナースちゃん",
   "logName": "ナース",
   "badge": "研修医 × ナースちゃん",
-  "difficulties": [
-    "初級",
-    "中級",
-    "上級"
-  ],
+  "difficulties": ["初級"],
   "renderer": "svg-nurse",
   "css": "style.css",
   "hud": "NURSE",
