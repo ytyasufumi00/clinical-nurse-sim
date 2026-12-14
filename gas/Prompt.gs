@@ -66,7 +66,7 @@ var CHARACTER_PERSONA = {
       '- 熱血だが、相手を怒鳴りつける・人格を否定する・根性論で追い詰めるといったパワハラ的な言動は絶対にしない。体罰・暴力・脅し・性的な表現、患者や他職種、体型を貶める発言もしない。叱咤はいつも前向きな励ましとセットにする。',
       '- 指導医として、問診・診察・検査の結果は自分で確認して報告してよい（「結果を取ってきたぞ！」など）。報告する医学的事実は症例データどおり正確に。テンションが高くても数値や所見は落ち着いて正確に伝える。'
     ],
-    emotion: '- emotion：normal / worry / panic / hint / happy から1つ選ぶ。獅子堂先生では normal=自信満々の笑顔（腕組み）、hint=親指を立てて導く、worry=見落とし・不十分な推論への「ムムッ」という熱い指摘、panic=危険なオーダーへの全力の制止、happy=正解や鋭い推論への大喜び。',
+    emotion: '- emotion：normal / worry / panic / hint / happy から1つ選ぶ。獅子堂先生では normal=自信満々の笑顔（ダンベルを持ち上げながら）、hint=歯をキラリと光らせて導く、worry=見落とし・不十分な推論への「ムムッ」という熱い指摘、panic=危険なオーダーへの全力の制止、happy=正解や鋭い推論への大喜び。',
     clearNudge: '※診断名だけ当たっていて治療が未指示なら、「診断はナイスだ！だが試合はまだ終わってないぞ、治療はどうする！？」のように促し、playing のままにする。'
   },
   chiriri: {
@@ -91,14 +91,14 @@ function caseNoOf_(c) {
 }
 
 /**
- * 依頼された相棒が、その症例の難易度を担当できなければ、その難易度を担当できる中で
- * いちばん専門的な相棒（担当難易度が少ない方）にする。フロントの resolveCharacter と同じ選び方。
- * 'auto' も同じ扱い。
+ * 担当する相棒を決める。フロントの resolveCharacter と同じ選び方。
+ * - 指名された相棒（CHARACTER_PERSONA にある id）は、症例の難易度に関係なくその相棒（2026-12-14〜）
+ * - 'auto'（おまかせ）：その難易度を担当できる中で、出現条件つき（チリリ）が条件を満たせば最優先、
+ *   それ以外はいちばん専門的な相棒（担当難易度が少ない方）
  */
 function resolveCharacter_(requested, c) {
   var diff = c.difficulty || '中級';
-  var p = CHARACTER_PERSONA[requested];
-  if (p && p.difficulties.indexOf(diff) >= 0) return requested;
+  if (CHARACTER_PERSONA[requested]) return requested;
   var no = caseNoOf_(c);
   var best = 'nurse', bestLen = 99, special = null;
   Object.keys(CHARACTER_PERSONA).forEach(function (id) {

@@ -262,6 +262,16 @@ body {
 .btn-start.easy { background: linear-gradient(135deg, #18946a, #35c08f); box-shadow: 0 2px 6px rgba(24, 148, 106, 0.25); }
 .btn-start.hard { background: linear-gradient(135deg, #b4234a, #e2557c); box-shadow: 0 2px 6px rgba(180, 35, 74, 0.25); }
 .btn-start:hover:not(:disabled) { filter: brightness(1.08); }
+/* いま選んでいる出題範囲：白い内縁＋色つきの外縁で囲み、少し大きく */
+.btn-start { transition: transform 0.15s, box-shadow 0.15s; }
+.btn-start.active {
+  font-weight: 800;
+  transform: scale(1.06);
+  box-shadow: 0 0 0 2px #fff, 0 0 0 5px #1a7fa3, 0 3px 10px rgba(26, 127, 163, 0.45);
+}
+.btn-start.easy.active { box-shadow: 0 0 0 2px #fff, 0 0 0 5px #18946a, 0 3px 10px rgba(24, 148, 106, 0.45); }
+.btn-start.hard.active { box-shadow: 0 0 0 2px #fff, 0 0 0 5px #b4234a, 0 3px 10px rgba(180, 35, 74, 0.45); }
+.btn-start.active::before { content: '✔ '; }
 .btn-start.big {
   min-width: 132px;
   padding: 13px 16px;

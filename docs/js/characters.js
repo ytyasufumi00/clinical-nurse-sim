@@ -66,8 +66,8 @@ function appears(m, c) {
 
 /**
  * 症例と好みから、実際に担当する相棒の id を決める（GAS の resolveCharacter_ と同じ規則）
- * - 指名した相棒がその難易度を担当できればその相棒（出現条件は「おまかせ」のときだけ見る）
- * - おまかせ（または担当外）のとき：出現条件つきの相棒が条件を満たせば最優先。
+ * - 指名した相棒は、症例の難易度に関係なくその相棒（出現条件も見ない）
+ * - おまかせのとき：出現条件つきの相棒が条件を満たせば最優先。
  *   それ以外は、条件なしの中で担当難易度がいちばん少ない（＝専門的な）相棒
  * @param {string} pref 好み（AUTO か id）
  * @param {object|string} c 症例（title と difficulty を見る）。難易度の文字列だけでもよい
@@ -76,7 +76,7 @@ export function resolveCharacter(pref, c, chars) {
   const cs = typeof c === 'string' ? { difficulty: c } : (c || {});
   const diff = cs.difficulty || '中級';
   const can = m => !!m && m.difficulties.includes(diff);
-  if (pref !== AUTO && can(chars.get(pref))) return pref;
+  if (pref !== AUTO && chars.has(pref)) return pref;
   const all = [...chars.values()].filter(can);
   const special = all.find(m => m.appearWhen && appears(m, cs));
   if (special) return special.id;

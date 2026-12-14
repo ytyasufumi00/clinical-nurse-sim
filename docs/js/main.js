@@ -77,6 +77,7 @@ const MODES = {
   easy: c => (c.difficulty || '中級') === '初級',
   hard: c => (c.difficulty || '中級') !== '初級'
 };
+const MODE_LABEL = { all: 'ランダム', easy: '初級', hard: '中・上級' };
 
 const state = {
   caseIdx: -1,   // -1＝まだ症例を始めていない
@@ -143,7 +144,13 @@ function updateControls() {
   ui.chips.forEach(c => { c.disabled = locked; });
   ui.giveUpBtn.disabled = locked;
   ui.resetBtn.disabled = noCase || state.busy;
-  ui.startBtns.forEach(b => { b.disabled = state.busy || !cases.some(MODES[b.dataset.mode]); });
+  ui.startBtns.forEach(b => {
+    b.disabled = state.busy || !cases.some(MODES[b.dataset.mode]);
+    const on = b.dataset.mode === state.mode; // いま選んでいる出題範囲
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  ui.resetBtn.title = state.mode ? `${MODE_LABEL[state.mode]}の範囲から別の症例を選び直します` : 'この症例を最初からやり直します';
   if (persona()) director.setIdleLabel(state.finished ? '症例終了' : noCase ? '症例選択中' : '待機中');
 }
 
@@ -200,7 +207,7 @@ function buildCharSelect() {
   add(AUTO, '相棒：おまかせ（難易度で自動）');
   chars.forEach(m => {
     const all = m.difficulties.length >= 3;
-    add(m.id, `相棒：${m.name}${all ? '' : `（${m.difficulties.join('・')}）`}`);
+    add(m.id, `相棒：${m.name}${all ? '' : `（おまかせ時は${m.difficulties.join('・')}）`}`);
   });
 }
 
@@ -438,7 +445,11 @@ ui.caseSelect.addEventListener('change', () => {
 ui.startBtns.forEach(b => b.addEventListener('click', () => startRandom(b.dataset.mode)));
 ui.caseIntro.addEventListener('click', () => endIntro(true));
 ui.giveUpBtn.addEventListener('click', doGiveUp);
-ui.resetBtn.addEventListener('click', () => { if (state.caseIdx >= 0 && !state.busy) loadCase(state.caseIdx); });
+ui.resetBtn.addEventListener('click', () => {
+  if (state.caseIdx < 0 || state.busy) return;
+  if (state.mode) startRandom(state.mode);
+  else loadCase(state.caseIdx);
+});
 ui.retryCaseBtn.addEventListener('click', () => loadCase(state.caseIdx));
 ui.nextCaseBtn.addEventListener('click', () => {
   ui.stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -471,20 +482,13 @@ ui.charSelect.addEventListener('change', () => {
     say(persona().ui.welcome, 'normal');
     return;
   }
-  const want = chars.get(pref);
   const id = resolveCharacter(pref, cases[state.caseIdx], chars);
-  const outOfRange = () => {
-    if (want && want.id !== id) {
-      addLog('sys', `${want.name}は${want.difficulties.join('・')}の症例を担当します。この症例は${chars.get(id).name}が担当します。`);
-    }
-  };
-  if (id === persona().id) { outOfRange(); return; }
+  if (id === persona().id) return;
 
   applyCharacter(id);
   director.setExpression('normal');
   director.playEvent('enter');
   addLog('sys', `相棒が${persona().name}に交代しました。症例はそのまま続きます。`);
-  outOfRange();
   const line = persona().ui.takeover || persona().ui.welcome;
   addLog('ai', `${persona().logName}：${line}`);
   say(line, 'normal');
