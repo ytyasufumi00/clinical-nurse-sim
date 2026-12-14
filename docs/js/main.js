@@ -457,11 +457,11 @@ ui.demoBtn.addEventListener('click', () => {
   if (item.event) director.playEvent(item.event);
 });
 
-// 相棒の切り替え（会話の途中なら確認してから症例をやり直す）
+// 相棒の切り替え（症例の途中でも、会話・所見・ターン数はそのままで相棒だけ交代する）
 ui.charSelect.addEventListener('change', () => {
-  if (state.turn > 0 && !state.finished &&
-      !confirm('相棒を変えると、この症例は最初からやり直しになります。よろしいですか？')) {
+  if (state.busy || state.intro) {
     ui.charSelect.value = pref;
+    addLog('sys', '応答を待っている間と開始アニメーション中は、相棒を変えられません。少し待ってから選び直してください。');
     return;
   }
   pref = ui.charSelect.value;
@@ -471,11 +471,24 @@ ui.charSelect.addEventListener('change', () => {
     say(persona().ui.welcome, 'normal');
     return;
   }
-  loadCase(state.caseIdx);
   const want = chars.get(pref);
-  if (want && persona().id !== want.id) {
-    addLog('sys', `${want.name}は${want.difficulties.join('・')}の症例を担当します。この症例は${persona().name}が担当します。`);
-  }
+  const id = resolveCharacter(pref, cases[state.caseIdx], chars);
+  const outOfRange = () => {
+    if (want && want.id !== id) {
+      addLog('sys', `${want.name}は${want.difficulties.join('・')}の症例を担当します。この症例は${chars.get(id).name}が担当します。`);
+    }
+  };
+  if (id === persona().id) { outOfRange(); return; }
+
+  applyCharacter(id);
+  director.setExpression('normal');
+  director.playEvent('enter');
+  addLog('sys', `相棒が${persona().name}に交代しました。症例はそのまま続きます。`);
+  outOfRange();
+  const line = persona().ui.takeover || persona().ui.welcome;
+  addLog('ai', `${persona().logName}：${line}`);
+  say(line, 'normal');
+  updateControls();
 });
 
 // 読み上げの速さ（倍率は端末に保存）。離したときに直前の台詞をその速さで読み直す
