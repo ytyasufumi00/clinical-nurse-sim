@@ -1,269 +1,262 @@
 /* =========================================================
    獅子堂先生（熱血マッチョ兄さん上級医）のステージ・表情・アニメーション
+   2026-12-14 に Gemini 版デザイン（ゴリマッチョ熱血先生 完成版）へ差し替え。
    .stage.char-macho のときだけ効く。表情は .stage.expr-*、強さは .stage.int-*、単発演出は .stage.ev-*
-   オーバーアクションが持ち味：表情ごとにポーズを入れ替え、動きは大きく速く
+   SVG パーツの回転軸は、親 <g> の translate で原点 (0,0) に置いた関節を使う
    ========================================================= */
 
-svg#macho { width: 270px; height: 252px; overflow: visible; transform-origin: 50% 100%; }
+svg#macho { width: 310px; height: 252px; overflow: visible; transform-origin: 50% 100%; }
 
-/* ---- ステージ（熱い夕焼け色） ---- */
+/* ---- ステージ（暗い焦げ茶＋熱い色） ---- */
 .stage.char-macho {
-  background: radial-gradient(ellipse at 50% 30%, #fff3dc 0%, #ffd49a 52%, #f39a4c 100%);
-  border-color: #e07a2e;
-  transition: background 0.4s, border-color 0.3s, box-shadow 0.4s;
+  background: radial-gradient(circle at 50% 42%, #4a2a18 0%, #1c110c 78%);
+  border-color: #754229;
+  transition: background 0.3s, border-color 0.25s, box-shadow 0.25s;
 }
-.stage.char-macho.speaking { border-color: #e0262f; box-shadow: 0 0 22px rgba(255, 110, 30, 0.45); }
-.stage.char-macho.thinking { border-color: #c8792e; }
+.stage.char-macho.speaking { border-color: #ff8a3d; box-shadow: 0 0 22px rgba(255, 138, 61, 0.32); }
+.stage.char-macho.thinking { border-color: #a8662f; }
+.stage.char-macho.expr-hint {
+  background: radial-gradient(circle at 50% 42%, #4f3a12 0%, #1f1608 78%);
+  border-color: #ffca28;
+}
 .stage.char-macho.expr-worry {
-  background: radial-gradient(ellipse at 50% 30%, #e9eef5 0%, #b9c6d8 58%, #7d8ea8 100%);
-  border-color: #5d7391;
+  background: radial-gradient(circle at 50% 42%, #2c313d 0%, #13161c 80%);
+  border-color: #6b7d99;
 }
 .stage.char-macho.expr-panic {
-  background: radial-gradient(ellipse at 50% 32%, #ffcf9e 0%, #ff6a3d 55%, #b3121f 100%);
-  border-color: #b3121f;
-  animation: mPanicFlash 0.35s infinite alternate;
+  background: radial-gradient(circle at 50% 42%, #6e1008 0%, #1c0402 80%);
+  border-color: #ff2a00;
+  animation: mBurnPulse 0.28s infinite alternate;
 }
 .stage.char-macho.expr-happy {
-  background: radial-gradient(ellipse at 50% 30%, #fffbe0 0%, #ffd84d 50%, #ff8a1a 100%);
-  border-color: #ffb300;
-  box-shadow: 0 0 30px rgba(255, 179, 0, 0.55);
+  background: radial-gradient(circle at 50% 42%, #66420b 0%, #241604 80%);
+  border-color: #ffe066;
+  box-shadow: 0 0 30px rgba(255, 202, 40, 0.45);
 }
-@keyframes mPanicFlash {
-  from { box-shadow: inset 0 0 20px rgba(255, 40, 20, 0.3); }
-  to   { box-shadow: inset 0 0 80px rgba(255, 40, 20, 0.7); }
+@keyframes mBurnPulse {
+  from { box-shadow: inset 0 0 18px rgba(255, 50, 0, 0.35), 0 0 16px rgba(255, 50, 0, 0.3); }
+  to   { box-shadow: inset 0 0 56px rgba(255, 90, 0, 0.72), 0 0 28px rgba(255, 60, 0, 0.6); }
 }
 
 .stage.char-macho .hud-state,
 .stage.char-macho .turn-badge {
-  background: rgba(255, 250, 240, 0.85);
-  color: #8a3a0a;
-  border-color: #e07a2e;
+  background: rgba(24, 14, 10, 0.85);
+  color: #ffcf9e;
+  border-color: #8a4f30;
 }
-.stage.char-macho.speaking .hud-state { color: #c01622; border-color: #e0262f; }
-.stage.char-macho.expr-panic .hud-state { color: #fff; background: #c01622; border-color: #7a0a12; }
+.stage.char-macho.speaking .hud-state { color: #ffab73; border-color: #ff8a3d; }
+.stage.char-macho.expr-panic .hud-state { color: #ff8066; border-color: #ff4522; }
+.stage.char-macho.expr-happy .hud-state { color: #ffe680; border-color: #ffca28; }
 
 .stage.char-macho .speech-bubble {
-  border-color: #f08a3a;
-  box-shadow: 0 3px 12px rgba(160, 70, 10, 0.25);
+  background: rgba(24, 14, 9, 0.92);
+  border: 1.5px solid #96522e;
+  color: #fff6eb;
   font-weight: 600;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.35);
 }
-.stage.char-macho.expr-panic .speech-bubble { border-color: #e0262f; border-width: 3px; }
-.stage.char-macho.expr-happy .speech-bubble { border-color: #ffb300; }
+.stage.char-macho.expr-panic .speech-bubble { border-color: #ff3b1f; border-width: 3px; color: #ffd9cf; }
+.stage.char-macho.expr-happy .speech-bubble { border-color: #ffca28; }
 
-/* ---- 体の動き（大きめ） ---- */
+/* ---- 体全体：呼吸／話す／震え／勝利のパンプ ---- */
 #mRoot {
-  transform-box: view-box;
-  transform-origin: 150px 280px;
-  animation: mBreathe 3.4s infinite ease-in-out;
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: mBreathe 2.8s infinite ease-in-out;
 }
 @keyframes mBreathe {
-  0%, 100% { transform: translateY(0) scale(1); }
-  50%      { transform: translateY(-3px) scale(1.012, 1.02); }
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  50%      { transform: translateY(-2.5px) scale(1.012, 1.015); }
 }
-.stage.char-macho.speaking #mRoot { animation: mTalkBody 0.42s infinite ease-in-out alternate; }
-@keyframes mTalkBody {
-  from { transform: translateY(0) rotate(-1.2deg); }
-  to   { transform: translateY(-5px) rotate(1.2deg); }
+.stage.char-macho.speaking #mRoot { animation: mHotTalk 0.36s infinite ease-in-out alternate; }
+.stage.char-macho.expr-panic #mRoot { animation: mRageShake 0.11s infinite linear; }
+.stage.char-macho.expr-happy #mRoot { animation: mVictoryPump 0.48s infinite ease-in-out alternate; }
+@keyframes mHotTalk {
+  from { transform: translateY(0) scale(1, 1); }
+  to   { transform: translateY(-4.5px) scale(1.018, 1.022); }
 }
-.stage.char-macho.expr-panic #mRoot { animation: mShake 0.1s infinite linear; }
-.stage.char-macho.expr-happy #mRoot { animation: mPump 0.7s infinite ease-in-out alternate; }
-@keyframes mShake {
+@keyframes mRageShake {
   0%   { transform: translate(0, 0); }
-  25%  { transform: translate(-3px, 1px); }
-  50%  { transform: translate(3px, -2px); }
-  75%  { transform: translate(-2px, -1px); }
-  100% { transform: translate(2px, 1px); }
+  25%  { transform: translate(-2.6px, 1.4px); }
+  50%  { transform: translate(2.6px, -1.4px); }
+  75%  { transform: translate(-1.6px, -1.6px); }
+  100% { transform: translate(1.6px, 1.6px); }
 }
-@keyframes mPump {
+@keyframes mVictoryPump {
+  from { transform: translateY(0) scale(1.01); }
+  to   { transform: translateY(-7px) scale(1.045); }
+}
+
+/* ---- 大胸筋ピクピク ---- */
+#mPecL, #mPecR { transform-origin: 0px 0px; }
+#mPecL { animation: mPecTwitch 4.2s infinite ease-in-out; }
+#mPecR { animation: mPecTwitch 4.2s infinite ease-in-out 0.18s; }
+@keyframes mPecTwitch {
+  0%, 84%, 100% { transform: translateY(0) scale(1); }
+  88% { transform: translateY(-3.5px) scale(1.05); }
+  92% { transform: translateY(0) scale(1); }
+  96% { transform: translateY(-3px) scale(1.04); }
+}
+.stage.char-macho.expr-panic #mPecL,
+.stage.char-macho.expr-happy #mPecL { animation: mPecRapid 0.22s infinite alternate ease-in-out; }
+.stage.char-macho.expr-panic #mPecR,
+.stage.char-macho.expr-happy #mPecR { animation: mPecRapid 0.22s infinite alternate-reverse ease-in-out; }
+.stage.char-macho.expr-worry #mPecL,
+.stage.char-macho.expr-worry #mPecR { animation: none; }
+@keyframes mPecRapid {
   from { transform: translateY(0) scale(1); }
-  to   { transform: translateY(-6px) scale(1.035); }
+  to   { transform: translateY(-4.5px) scale(1.06); }
 }
 
-/* 胸筋ピクピク（ふだん・ご機嫌のとき） */
-#mChest {
-  transform-box: view-box;
-  transform-origin: 150px 230px;
-  animation: mPec 3.6s infinite;
+/* ---- 左前腕：握りこぶし（肘を軸に） ---- */
+#mLeftFore { transform-origin: 0px 0px; animation: mFistIdle 2.8s infinite ease-in-out; }
+.stage.char-macho.speaking #mLeftFore { animation: mFistTalk 0.45s infinite ease-in-out alternate; }
+.stage.char-macho.expr-panic #mLeftFore,
+.stage.char-macho.expr-happy #mLeftFore { animation: mFistPump 0.28s infinite ease-in-out alternate; }
+.stage.char-macho.expr-worry:not(.speaking) #mLeftFore { animation: none; transform: rotate(-6deg); }
+@keyframes mFistIdle {
+  0%, 100% { transform: rotate(0deg); }
+  50%      { transform: rotate(5deg); }
 }
-@keyframes mPec {
-  0%, 70%, 100% { transform: scale(1); }
-  74% { transform: scale(1.035, 1.05) translateY(-2px); }
-  78% { transform: scale(1); }
-  82% { transform: scale(1.035, 1.05) translateY(-2px); }
-  86% { transform: scale(1); }
+@keyframes mFistTalk {
+  from { transform: rotate(-4deg); }
+  to   { transform: rotate(10deg); }
 }
-.stage.char-macho.expr-happy #mChest { animation-duration: 1.2s; }
-.stage.char-macho.expr-worry #mChest,
-.stage.char-macho.expr-panic #mChest { animation: none; }
-
-/* はちまきの尾は常になびく。熱いときは激しく */
-.m-tail1, .m-tail2 {
-  transform-box: view-box;
-  transform-origin: 184px 73px;
-  animation: mFlutter 0.9s infinite ease-in-out alternate;
-}
-.m-tail2 { animation-delay: -0.45s; }
-.stage.char-macho.expr-panic .m-tail1, .stage.char-macho.expr-panic .m-tail2,
-.stage.char-macho.expr-happy .m-tail1, .stage.char-macho.expr-happy .m-tail2 { animation-duration: 0.25s; }
-@keyframes mFlutter {
-  from { transform: rotate(-9deg) scaleX(0.94); }
-  to   { transform: rotate(8deg) scaleX(1.06); }
+@keyframes mFistPump {
+  from { transform: rotate(-2deg); }
+  to   { transform: rotate(16deg); }
 }
 
-/* 頭の傾き（外側） */
-#mHeadTilt {
-  transform-box: view-box;
-  transform-origin: 150px 150px;
-  transition: transform 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+/* ---- 右前腕：100kg ダンベルのアームカール（肘を軸に） ---- */
+#mRightFore { transform-origin: 0px 0px; animation: mCurlIdle 2.8s infinite ease-in-out; transition: transform 0.4s; }
+.stage.char-macho.speaking #mRightFore { animation: mCurlActive 0.55s infinite ease-in-out alternate; }
+.stage.char-macho.expr-hint #mRightFore { animation: mCurlFlex 0.85s infinite ease-in-out alternate; }
+.stage.char-macho.expr-panic #mRightFore { animation: mCurlRage 0.24s infinite ease-in-out alternate; }
+.stage.char-macho.expr-happy #mRightFore { animation: mCurlVictory 0.46s infinite ease-in-out alternate; }
+.stage.char-macho.expr-worry:not(.speaking) #mRightFore { animation: mCurlHeavy 2.2s infinite ease-in-out; }
+/* 確認中：ダンベルを下ろして一休み */
+.stage.char-macho.thinking #mRightFore { animation: none; transform: rotate(14deg); }
+@keyframes mCurlIdle {
+  0%, 100% { transform: rotate(4deg); }
+  50%      { transform: rotate(-6deg); }
 }
-.stage.char-macho.thinking #mHeadTilt { transform: rotate(-7deg) translateX(-2px); }
-.stage.char-macho.expr-hint #mHeadTilt { transform: rotate(-6deg); }
-.stage.char-macho.expr-worry #mHeadTilt { transform: rotate(8deg) translateY(3px); }
-.stage.char-macho.expr-panic #mHeadTilt { transform: translateY(-6px) scale(1.08); }
-.stage.char-macho.expr-happy #mHeadTilt { transform: rotate(-4deg) translateY(-4px) scale(1.04); }
-
-/* 発話中の揺れ（内側）：大きくうなずくように */
-#mHead { transform-box: view-box; transform-origin: 150px 150px; }
-.stage.char-macho.speaking #mHead { animation: mTalkHead 0.36s infinite ease-in-out alternate; }
-@keyframes mTalkHead {
-  from { transform: rotate(-2.6deg) translateY(0); }
-  to   { transform: rotate(2.4deg) translateY(-3px); }
+@keyframes mCurlActive {
+  from { transform: rotate(8deg); }
+  to   { transform: rotate(-14deg); }
 }
-
-/* ---- ポーズ（表情ごとに1つだけ。出てくるときにポンッと弾む） ---- */
-.m-pose {
-  display: none;
-  transform-box: view-box;
-  transform-origin: 150px 200px;
+@keyframes mCurlFlex {
+  from { transform: rotate(-8deg); }
+  to   { transform: rotate(-18deg); }
 }
-.stage.char-macho .m-cross { display: inline; animation: mPoseIn 0.4s cubic-bezier(0.2, 1.6, 0.4, 1); }
-.stage.char-macho.expr-hint .m-cross,
-.stage.char-macho.expr-panic .m-cross,
-.stage.char-macho.expr-happy .m-cross { display: none; }
-.stage.char-macho.expr-hint .m-point  { display: inline; animation: mPoseIn 0.4s cubic-bezier(0.2, 1.6, 0.4, 1); }
-.stage.char-macho.expr-panic .m-stop  { display: inline; animation: mPoseIn 0.3s cubic-bezier(0.2, 1.8, 0.4, 1), mStopPush 0.5s 0.3s infinite ease-in-out alternate; }
-.stage.char-macho.expr-happy .m-flex  { display: inline; animation: mPoseIn 0.4s cubic-bezier(0.2, 1.6, 0.4, 1), mFlexPump 0.7s 0.4s infinite ease-in-out alternate; }
-/* 考え中はポーズを優先（あごに拳） */
-.stage.char-macho.thinking .m-pose { display: none; }
-.stage.char-macho.thinking .m-chin { display: inline; animation: mPoseIn 0.4s cubic-bezier(0.2, 1.6, 0.4, 1); }
-@keyframes mPoseIn {
-  from { transform: scale(0.86) translateY(10px); opacity: 0.3; }
-  to   { transform: scale(1) translateY(0); opacity: 1; }
+@keyframes mCurlRage {
+  from { transform: rotate(-8deg); }
+  to   { transform: rotate(-24deg); }
 }
-@keyframes mStopPush {
-  from { transform: scale(1); }
-  to   { transform: scale(1.05) translateY(-4px); }
+@keyframes mCurlVictory {
+  from { transform: rotate(-10deg); }
+  to   { transform: rotate(-26deg); }
 }
-@keyframes mFlexPump {
-  from { transform: scale(1); }
-  to   { transform: scale(1.04, 1.06) translateY(-3px); }
-}
-/* サムズアップは小さく上下 */
-.stage.char-macho.expr-hint .m-point { animation: mPoseIn 0.4s cubic-bezier(0.2, 1.6, 0.4, 1), mThumb 0.8s 0.4s infinite ease-in-out alternate; }
-@keyframes mThumb {
-  from { transform: translateY(0); }
-  to   { transform: translateY(-4px); }
+@keyframes mCurlHeavy {         /* 心配なとき：重くて上がらない */
+  0%, 100% { transform: rotate(12deg); }
+  50%      { transform: rotate(4deg); }
 }
 
-/* ---- 目 ---- */
-.m-eye {
+/* ---- 頭：話すとうなずく／確認中・心配は首をかしげる ---- */
+#mHead {
   transform-box: fill-box;
-  transform-origin: 50% 50%;
-  transition: transform 0.08s ease-in;
+  transform-origin: 50% 90%;
+  transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
-#macho.blink .m-eye { transform: scaleY(0.1); }
-.m-irisg { transform-box: fill-box; transform-origin: center; transition: transform 0.2s; }
-.m-flameeye { display: none; transform-box: fill-box; transform-origin: 50% 100%; }
-.stage.char-macho.expr-worry .m-eye { transform: scaleY(0.72); }
-/* panic：白目をむいて瞳が点に */
-.stage.char-macho.expr-panic .m-eye { transform: scale(1.18, 1.3); }
-.stage.char-macho.expr-panic .m-irisg { transform: scale(0.45); }
-/* happy：瞳が燃える */
-.stage.char-macho.expr-happy .m-irisg { display: none; }
-.stage.char-macho.expr-happy .m-flameeye { display: inline; animation: mFlicker 0.22s infinite alternate; }
-/* hint：右目でウインク */
-.m-wink { display: none; }
-.stage.char-macho.expr-hint .m-eyeR { display: none; }
-.stage.char-macho.expr-hint .m-wink { display: inline; }
-
-/* ---- エフェクト ---- */
-.m-lines { opacity: 0; transition: opacity 0.3s; }
-.m-lines path { animation: mLines 0.3s infinite alternate; }
-.m-lines path:nth-child(3n) { animation-delay: -0.1s; }
-.m-lines path:nth-child(3n+1) { animation-delay: -0.2s; }
-.stage.char-macho.expr-happy .m-lines { opacity: 0.85; }
-.stage.char-macho.expr-panic .m-lines { opacity: 0.7; }
-.stage.char-macho.expr-panic .m-lines path { stroke: #ffe3d6; }
-@keyframes mLines {
-  from { opacity: 0.35; }
-  to   { opacity: 1; }
+.stage.char-macho.speaking #mHead { animation: mHeadNod 0.4s infinite ease-in-out alternate; }
+.stage.char-macho.thinking #mHead { transform: rotate(-6deg); }
+.stage.char-macho.expr-worry:not(.speaking) #mHead { transform: rotate(5deg) translateY(2px); }
+@keyframes mHeadNod {
+  from { transform: rotate(-2deg) translateY(0); }
+  to   { transform: rotate(2.5deg) translateY(-2px); }
 }
 
-.m-flames { opacity: 0; transition: opacity 0.35s; }
+/* ---- まばたき ---- */
+.m-lids { display: none; }
+#macho.blink .m-lids { display: inline; }
+
+/* ---- 背景の炎（panic） ---- */
+.m-flames { display: none; }
+.stage.char-macho.expr-panic .m-flames { display: inline; }
 .m-flame {
-  fill: url(#mFlameGrad);
   transform-box: fill-box;
-  transform-origin: 50% 100%;
-  animation: mFlicker 0.32s infinite ease-in-out alternate;
+  transform-origin: center bottom;
+  animation: mFlameFlicker 0.26s infinite alternate ease-in-out;
 }
-.stage.char-macho.expr-happy .m-flames { opacity: 1; }
-.stage.char-macho.expr-panic .m-flames { opacity: 1; filter: hue-rotate(-28deg) saturate(1.6); }
-@keyframes mFlicker {
-  from { transform: scale(0.92, 0.88) skewX(-3deg); }
-  to   { transform: scale(1.06, 1.08) skewX(3deg); }
-}
-
-.m-sweat { display: none; }
-.stage.char-macho.expr-worry .m-sweat { display: inline; }
-.m-sweat path { animation: mSweat 1.3s infinite ease-in; }
-.m-sweat g:nth-child(2) path { animation-delay: -0.6s; }
-@keyframes mSweat {
-  0%   { transform: translateY(-4px); opacity: 0; }
-  20%  { opacity: 1; }
-  100% { transform: translateY(14px); opacity: 0; }
+.m-flame:nth-child(2) { animation-delay: 0.09s; }
+.m-flame:nth-child(3) { animation-delay: 0.17s; }
+@keyframes mFlameFlicker {
+  from { transform: scaleY(0.86) scaleX(0.95); opacity: 0.78; }
+  to   { transform: scaleY(1.14) scaleX(1.06); opacity: 1; }
 }
 
-.m-spark { display: none; }
-.stage.char-macho.expr-hint .m-spark,
-.stage.char-macho.expr-happy .m-spark { display: inline; }
-.m-spark path { transform-box: fill-box; transform-origin: center; animation: mTwinkle 0.9s infinite ease-in-out; }
-@keyframes mTwinkle {
-  0%, 100% { transform: scale(0.3) rotate(0deg); opacity: 0.2; }
-  50%      { transform: scale(1.3) rotate(45deg); opacity: 1; }
+/* ---- 金色の後光（happy） ---- */
+.m-sunburst { display: none; }
+.stage.char-macho.expr-happy .m-sunburst { display: inline; }
+.m-sunspin { transform-origin: 0px 0px; animation: mSpinSun 12s infinite linear; }
+@keyframes mSpinSun {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
 }
 
-.m-vein { display: none; }
-.stage.char-macho.expr-panic .m-vein { display: inline; animation: mVein 0.45s infinite alternate; }
-@keyframes mVein {
-  from { opacity: 0.6; }
-  to   { opacity: 1; }
+/* ---- キラキラ星と歯の輝き（hint / happy） ---- */
+.m-sparkles { display: none; }
+.stage.char-macho.expr-hint .m-sparkles,
+.stage.char-macho.expr-happy .m-sparkles { display: inline; }
+.m-star { transform-origin: 0px 0px; animation: mStarBlink 0.8s infinite alternate ease-in-out; }
+.m-star.m-d1 { animation-delay: 0.25s; }
+.m-star.m-d2 { animation-delay: 0.5s; }
+@keyframes mStarBlink {
+  from { transform: scale(0.55) rotate(-12deg); opacity: 0.45; }
+  to   { transform: scale(1.2) rotate(22deg); opacity: 1; }
 }
-.m-vein { transform-box: fill-box; transform-origin: center; }
-
-.m-steam { display: none; opacity: 0.85; }
-.stage.char-macho.expr-panic .m-steam,
-.stage.char-macho.int-2.expr-worry .m-steam { display: inline; }
-.m-steam circle { animation: mSteam 1s infinite ease-out; }
-.m-steam circle:nth-child(2) { animation-delay: -0.35s; }
-.m-steam circle:nth-child(3) { animation-delay: -0.7s; }
-@keyframes mSteam {
-  0%   { transform: translateY(8px) scale(0.5); opacity: 0; }
-  30%  { opacity: 0.9; }
-  100% { transform: translateY(-14px) scale(1.4); opacity: 0; }
+.m-glint { opacity: 0; transform-origin: 0px 0px; }
+.stage.char-macho.expr-hint:not(.speaking) .m-glint,
+.stage.char-macho.expr-happy:not(.speaking) .m-glint {
+  opacity: 1;
+  animation: mToothSparkle 0.6s infinite alternate ease-in-out;
 }
-.m-steam circle { transform-box: fill-box; transform-origin: center; }
+@keyframes mToothSparkle {
+  from { transform: scale(0.6) rotate(0deg); opacity: 0.6; }
+  to   { transform: scale(1.25) rotate(25deg); opacity: 1; }
+}
 
+/* ---- 汗（worry）と青筋（panic） ---- */
+.m-sweat-w { display: none; }
+.stage.char-macho.expr-worry .m-sweat-w { display: inline; }
+.stage.char-macho.expr-worry .m-sweat-w.m-sweat2 { display: none; }
+.stage.char-macho.int-2.expr-worry .m-sweat-w.m-sweat2 { display: inline; }
+.m-sweat { animation: mSweatSlide 0.78s infinite ease-in; }
+.m-sweat2 .m-sweat { animation-delay: -0.35s; }
+@keyframes mSweatSlide {
+  0%   { transform: translateY(-3px); opacity: 0; }
+  30%  { opacity: 1; }
+  100% { transform: translateY(18px); opacity: 0; }
+}
+.m-vein-w { display: none; }
+.stage.char-macho.expr-panic .m-vein-w { display: inline; }
+.m-vein { transform-origin: 0px 0px; animation: mVeinThrob 0.3s infinite alternate; }
+@keyframes mVeinThrob {
+  from { transform: scale(0.9); }
+  to   { transform: scale(1.22); }
+}
+
+/* ---- 効果音の文字 ---- */
 .m-sfx text {
   display: none;
-  stroke: #ffffff;
+  stroke: #1c110c;
   stroke-width: 4;
   transform-box: fill-box;
   transform-origin: center;
 }
-.m-sfx-hint  { fill: #e07a00; }
-.m-sfx-worry { fill: #33507a; }
-.m-sfx-panic { fill: #c01622; }
-.m-sfx-happy { fill: #e0262f; }
+.m-sfx-hint  { fill: #ffca28; }
+.m-sfx-worry { fill: #9fb4d6; }
+.m-sfx-panic { fill: #ff5a2a; }
+.m-sfx-happy { fill: #ffe066; }
 .stage.char-macho.expr-hint  .m-sfx-hint,
 .stage.char-macho.expr-worry .m-sfx-worry,
 .stage.char-macho.expr-panic .m-sfx-panic,
@@ -277,6 +270,7 @@ svg#macho { width: 270px; height: 252px; overflow: visible; transform-origin: 50
   to   { transform: scale(1.1) rotate(-3deg); }
 }
 
+/* ---- 確認中の「…」 ---- */
 .m-dots { display: none; }
 .stage.char-macho.thinking .m-dots { display: inline; }
 .m-dots circle { animation: mDot 0.7s infinite ease-in-out; }
@@ -288,12 +282,12 @@ svg#macho { width: 270px; height: 252px; overflow: visible; transform-origin: 50
 }
 
 /* ---- 表情の強さ（int-2＝2回目以降の警告など）：さらに暑苦しく ---- */
-.stage.char-macho.int-2.expr-panic #mRoot { animation-duration: 0.06s; }
-.stage.char-macho.int-2.expr-panic .m-sfx-panic { font-size: 42px; }
-.stage.char-macho.int-2.expr-worry #mHeadTilt { transform: rotate(12deg) translateY(5px); }
-.stage.char-macho.int-2.expr-worry .m-sfx-worry { font-size: 28px; }
-.stage.char-macho.int-1.expr-panic .m-flames,
-.stage.char-macho.int-2.expr-panic .m-flames { transform: scaleY(1.15); transform-origin: 50% 100%; transform-box: view-box; }
+.stage.char-macho.int-2.expr-panic #mRoot { animation-duration: 0.07s; }
+.stage.char-macho.int-2.expr-panic .m-flame { animation-duration: 0.14s; }
+.stage.char-macho.int-2.expr-panic .m-sfx-panic { font-size: 40px; }
+.stage.char-macho.int-2.expr-worry .m-sfx-worry { font-size: 27px; }
+.stage.char-macho.int-2.expr-worry .m-sweat { animation-duration: 0.55s; }
+.stage.char-macho.int-2.expr-worry:not(.speaking) #mHead { transform: rotate(9deg) translateY(4px); }
 
 /* ---- 単発演出（キャラ固有：共通より大げさに） ---- */
 .stage.char-macho.ev-enter .char-svg   { animation: mEnter 1s cubic-bezier(0.3, 0.9, 0.4, 1) both; }
@@ -316,7 +310,7 @@ svg#macho { width: 270px; height: 252px; overflow: visible; transform-origin: 50
   55%  { transform: scale(1.2) translate(-4px, -10px); }
   100% { transform: scale(1); }
 }
-@keyframes mVictory {         /* 2回ジャンプしてガッツポーズ */
+@keyframes mVictory {         /* 2回ジャンプ */
   0%   { transform: translateY(0) scale(1); }
   15%  { transform: translateY(8px) scale(1.08, 0.9); }
   32%  { transform: translateY(-46px) rotate(-6deg) scale(1.06); }
@@ -338,18 +332,18 @@ svg#macho { width: 270px; height: 252px; overflow: visible; transform-origin: 50
   85%  { transform: translateY(-8px) scale(0.98, 1.05); }
   100% { transform: translateY(0) scale(1); }
 }
-.stage.char-macho .cutin.pitfall { background: linear-gradient(90deg, #7a0a12, #ff3b1f 50%, #7a0a12); color: #fff; }
-.stage.char-macho .cutin.clear   { background: linear-gradient(90deg, #ff8a1a, #ffe066 50%, #ff8a1a); color: #7a2200; }
+.stage.char-macho .cutin.pitfall { background: linear-gradient(90deg, #6e1008, #ff3b1f 50%, #6e1008); color: #fff; }
+.stage.char-macho .cutin.clear   { background: linear-gradient(90deg, #ff8a1a, #ffe066 50%, #ff8a1a); color: #5a1a00; }
 .stage.char-macho .cutin.fail    { background: linear-gradient(90deg, #1b2433, #46607f 50%, #1b2433); color: #fff; }
 .stage.char-macho .cutin .cutin-line { font-size: 28px; font-style: italic; }
 
 @media (max-width: 820px) {
-  svg#macho { width: 200px; height: 187px; }
+  svg#macho { width: 230px; height: 187px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #mRoot, #mChest, .m-tail1, .m-tail2, #mHead, .m-pose, .m-flame, .m-lines path, .m-sweat path,
-  .m-spark path, .m-vein, .m-steam circle, .m-sfx text, .m-dots circle, .m-flameeye,
+  #mRoot, #mPecL, #mPecR, #mLeftFore, #mRightFore, #mHead, .m-flame, .m-sunspin, .m-star, .m-glint,
+  .m-sweat, .m-vein, .m-sfx text, .m-dots circle,
   .stage.char-macho.expr-panic, .stage.char-macho .char-svg {
     animation: none !important;
   }

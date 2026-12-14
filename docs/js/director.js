@@ -176,7 +176,7 @@ export function createDirector(stage) {
       stage.classList.add(`ev-${name}`);
       timers.event = setTimeout(() => stage.classList.remove(`ev-${name}`), ms);
       r.playEvent?.(name);
-      if (name === 'pitfall' && ch.cry) playZap(); // マスコットは放電音
+      if (name === 'pitfall' && ch.cry) playZap(ch.cry); // cry のあるキャラは専用の演出音
 
       const line = ch.cutin?.[name];
       if (line && name !== 'enter') {

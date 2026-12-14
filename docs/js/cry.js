@@ -49,7 +49,32 @@ const RECIPES = {
       { f: [2000, 2400], d: 0.05, gap: 0.02 },
       { f: [2300, 3200], d: 0.2, gap: 0, trill: 26 }
     ]
+  },
+  // 獅子堂先生：鳴き声ではなく熱血効果音。喝！は低いうなり、ヒント・正解はキラッとした2音。ふだんと心配は鳴らさない
+  macho: {
+    normal: [],
+    worry: [],
+    hint: [
+      { f: [1174, 1174], d: 0.24, gap: -0.17 },
+      { f: [1760, 1760], d: 0.24, gap: 0 }
+    ],
+    panic: [
+      { f: [160, 38], d: 0.34, gap: 0, wave: 'sawtooth' }
+    ],
+    happy: [
+      { f: [1174, 1174], d: 0.24, gap: -0.17 },
+      { f: [1760, 1760], d: 0.24, gap: 0 }
+    ]
   }
+};
+
+// 危険オーダーの演出（pitfall）で鳴らす音。レシピごと
+const EVENT_SOUNDS = {
+  chiriri: [0, 0.1, 0.2].map((o, i) => ({ at: o, n: { f: [1500 + i * 250, 260], d: 0.09, gap: 0, wave: 'sawtooth', buzz: 0.9 } })),
+  macho: [
+    { at: 0, n: { f: [130, 34], d: 0.42, gap: 0, wave: 'sawtooth' } },
+    { at: 0.16, n: { f: [180, 40], d: 0.36, gap: 0, wave: 'square' } }
+  ]
 };
 
 const VOLUME = 0.14;
@@ -106,7 +131,7 @@ function tone(c, t, n) {
  */
 export function playCry(recipe, emotion) {
   const notes = RECIPES[recipe]?.[emotion] || RECIPES[recipe]?.normal;
-  const c = notes && ready();
+  const c = notes?.length && ready();
   if (!c || c.state !== 'running') return 0;
   let t = c.currentTime + 0.02;
   for (const n of notes) {
@@ -116,12 +141,11 @@ export function playCry(recipe, emotion) {
   return Math.round((t - c.currentTime) * 1000);
 }
 
-/** 放電音（危険オーダーの演出用） */
-export function playZap() {
-  const c = ready();
+/** 危険オーダーの演出音（チリリ＝放電音、獅子堂先生＝「ドンッ」という低音） */
+export function playZap(recipe = 'chiriri') {
+  const list = EVENT_SOUNDS[recipe];
+  const c = list && ready();
   if (!c || c.state !== 'running') return;
   const now = c.currentTime;
-  [0, 0.1, 0.2].forEach((o, i) => {
-    tone(c, now + o, { f: [1500 + i * 250, 260], d: 0.09, gap: 0, wave: 'sawtooth', buzz: 0.9 });
-  });
+  list.forEach(({ at, n }) => tone(c, now + at, n));
 }

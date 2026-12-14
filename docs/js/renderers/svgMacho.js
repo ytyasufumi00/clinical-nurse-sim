@@ -1,289 +1,304 @@
 // =========================================================
 // 獅子堂先生（熱血マッチョ兄さん上級医・SVG 版）の描画モジュール
+// 2026-12-14 にユーザーが Gemini で作ったデザイン（ゴリマッチョ熱血先生 完成版）へ差し替え。
 // 描画モジュールの共通仕様は js/renderers/README.md を参照
 // 表情・強さ・単発演出の見た目は characters/macho/style.css が
 // .stage.expr-* / .stage.int-* / .stage.ev-* で切り替える。
-// 表情ごとに「ポーズ」（腕の形）ごと入れ替えるのがこのキャラの特徴：
-//   normal / worry = 腕組み、hint = サムズアップ、panic = 両手で「待て！」、
-//   happy = ダブルバイセップス、考え中 = あごに拳
+//   normal = 熱血指導（ダンベルをゆっくりカール・胸筋ピクピク）
+//   hint   = 筋肥大ヒント（キラキラ星・歯がキラリ・ダンベルで力こぶ）
+//   worry  = 筋分解の危機（困り眉・大粒の汗・顔色が悪い）
+//   panic  = 禁忌・喝！（背後の炎・集中線・青筋・赤い瞳・激しい震え）
+//   happy  = ナイスバルク（金色の後光・弧の目・ガッツポーズ連打）
 // =========================================================
 
-const SKIN = '#d9976a';
-const SKIN_LIGHT = '#f0b98d';
-const LINE = '#5b351f';
-const SCRUB = '#1f5fa8';
-const SCRUB_DARK = '#163f73';
-
-// 表情ごとの眉（太い）・閉じた口・歯を見せるか
+// 表情ごとの顔の差分（顔色・頬・眉・閉じた口）
 const FACE = {
-  normal: { browL: 'M124,90 Q135,84 147,89', browR: 'M153,89 Q165,84 176,90', mouth: 'M136,127 Q150,139 164,127 Q150,132 136,127 Z', fill: '#ffffff', teeth: false },
-  hint:   { browL: 'M124,87 Q135,80 147,85', browR: 'M153,91 Q165,89 176,93', mouth: 'M137,129 Q153,137 166,124 Q152,131 137,129 Z', fill: '#ffffff', teeth: false },
-  worry:  { browL: 'M124,94 Q135,90 147,86', browR: 'M153,86 Q165,90 176,94', mouth: 'M138,131 L142.5,128 L147,131 L151.5,128 L156,131 L160.5,128 L163,130', fill: 'none', teeth: false },
-  panic:  { browL: 'M123,84 Q135,88 147,96', browR: 'M153,96 Q165,88 177,84', mouth: 'M136,124 Q150,121 164,124 Q163,147 150,148 Q137,147 136,124 Z', fill: '#4a0d0d', teeth: true },
-  happy:  { browL: 'M123,88 Q135,77 147,85', browR: 'M153,85 Q165,77 177,88', mouth: 'M133,124 Q150,122 167,124 Q165,148 150,150 Q135,148 133,124 Z', fill: '#4a0d0d', teeth: true }
+  normal: { skin: '#e09467', blush: 0.22, browL: 'M126,82 L152,89', browR: 'M194,82 L168,89', mouth: 'M140,117 Q160,122 180,117 C178,129 170,132 160,132 C150,132 142,129 140,117 Z', fill: '#ffffff', teeth: true, eyes: 'Normal' },
+  hint:   { skin: '#e09467', blush: 0.22, browL: 'M126,82 L152,89', browR: 'M194,82 L168,89', mouth: 'M140,117 Q160,122 180,117 C178,129 170,132 160,132 C150,132 142,129 140,117 Z', fill: '#ffffff', teeth: true, eyes: 'Normal' },
+  worry:  { skin: '#d99873', blush: 0.1,  browL: 'M126,88 L152,81', browR: 'M194,88 L168,81', mouth: 'M144,127 Q160,119 176,127', fill: 'none', teeth: false, eyes: 'Worry' },
+  panic:  { skin: '#d96b4e', blush: 0.6,  browL: 'M125,78 L153,91', browR: 'M195,78 L167,91', mouth: 'M138,118 Q160,113 182,118 L178,133 Q160,129 142,133 Z', fill: '#ffffff', teeth: true, eyes: 'Panic' },
+  happy:  { skin: '#e09467', blush: 0.45, browL: 'M127,79 Q140,74 152,82', browR: 'M193,79 Q180,74 168,82', mouth: 'M137,116 Q160,122 183,116 C180,132 171,135 160,135 C149,135 140,132 137,116 Z', fill: '#ffffff', teeth: true, eyes: 'Happy' }
 };
-
-// ---- 腕を描く小道具（太い線を「縁取り → 肌」の2回描きにして筋肉っぽい腕にする） ----
-const P = ([x, y]) => `${x},${y}`;
-const seg = (a, b, w, color) =>
-  `<path d="M${P(a)} L${P(b)}" stroke="${color}" stroke-width="${w}" stroke-linecap="round" fill="none" />`;
-function along(a, b, len) {
-  const dx = b[0] - a[0], dy = b[1] - a[1];
-  const d = Math.hypot(dx, dy) || 1;
-  return [+(a[0] + dx / d * len).toFixed(1), +(a[1] + dy / d * len).toFixed(1)];
-}
-// 上腕（袖つき）
-function upperArm(s, e) {
-  const sleeve = along(s, e, 22);
-  const mid = [(s[0] + e[0]) / 2, (s[1] + e[1]) / 2];
-  return seg(s, e, 44, LINE) + seg(s, e, 40, SKIN) +
-    `<ellipse cx="${mid[0] + 2}" cy="${mid[1] - 2}" rx="9" ry="6" fill="${SKIN_LIGHT}" opacity="0.55" />` +
-    seg(s, sleeve, 52, SCRUB_DARK) + seg(s, sleeve, 48, SCRUB);
-}
-// 前腕
-function forearm(e, h) {
-  return seg(e, h, 36, LINE) + seg(e, h, 32, SKIN) + seg(along(e, h, 10), along(e, h, 40), 8, SKIN_LIGHT).replace('fill="none"', 'fill="none" opacity="0.45"');
-}
-// 握りこぶし
-function fist([x, y]) {
-  return `<circle cx="${x}" cy="${y}" r="17" fill="${SKIN}" stroke="${LINE}" stroke-width="2" />` +
-    `<path d="M${x - 9},${y - 5} Q${x},${y - 9} ${x + 9},${y - 5} M${x - 10},${y + 1} Q${x},${y - 2} ${x + 10},${y + 1}" fill="none" stroke="${LINE}" stroke-width="1.3" opacity="0.7" />`;
-}
-// サムズアップ（親指を立てたこぶし）
-function thumbsUp([x, y]) {
-  return `<rect x="${x - 6}" y="${y - 36}" width="12" height="26" rx="6" fill="${SKIN}" stroke="${LINE}" stroke-width="2" />` +
-    `<rect x="${x - 16}" y="${y - 14}" width="32" height="30" rx="11" fill="${SKIN}" stroke="${LINE}" stroke-width="2" />` +
-    `<path d="M${x - 16},${y - 4} H${x + 6} M${x - 16},${y + 5} H${x + 6}" stroke="${LINE}" stroke-width="1.3" opacity="0.7" />`;
-}
-// 開いた手のひら（「待て！」）
-function palm([x, y]) {
-  const fingers = [-12, -4, 4, 12].map((dx, i) =>
-    seg([x + dx, y - 4], [x + dx * 1.15, y - (i === 1 || i === 2 ? 30 : 26)], 10, LINE) +
-    seg([x + dx, y - 4], [x + dx * 1.15, y - (i === 1 || i === 2 ? 30 : 26)], 7, SKIN)).join('');
-  return fingers +
-    seg([x - 14, y + 6], [x - 26, y - 6], 11, LINE) + seg([x - 14, y + 6], [x - 26, y - 6], 8, SKIN) +
-    `<rect x="${x - 17}" y="${y - 8}" width="34" height="30" rx="12" fill="${SKIN}" stroke="${LINE}" stroke-width="2" />` +
-    `<path d="M${x - 8},${y + 4} Q${x},${y + 10} ${x + 9},${y + 3}" fill="none" stroke="${LINE}" stroke-width="1.1" opacity="0.6" />`;
-}
-// 力こぶ（ダブルバイセップスのときに上腕の上へ盛る）
-function biceps([x, y]) {
-  return `<ellipse cx="${x}" cy="${y}" rx="19" ry="15" fill="${SKIN}" stroke="${LINE}" stroke-width="2" />` +
-    `<ellipse cx="${x - 3}" cy="${y - 5}" rx="8" ry="5" fill="${SKIN_LIGHT}" opacity="0.7" />`;
-}
-
-const SL = [72, 188], SR = [228, 188]; // 肩
-const POSES = {
-  // 腕組み：左の前腕を下に、右の前腕を上に重ねる
-  cross:
-    upperArm(SL, [64, 248]) + forearm([64, 248], [214, 224]) + fist([214, 224]) +
-    upperArm(SR, [236, 248]) + forearm([236, 248], [88, 228]) + fist([88, 228]),
-  // サムズアップ：左手は腰、右手で「グッ！」
-  point:
-    upperArm(SL, [46, 238]) + forearm([46, 238], [86, 266]) + fist([86, 266]) +
-    upperArm(SR, [258, 228]) + forearm([258, 228], [246, 172]) + thumbsUp([246, 164]),
-  // 両手を突き出して「待てッ！」
-  stop:
-    upperArm(SL, [38, 216]) + forearm([38, 216], [52, 160]) + palm([52, 150]) +
-    upperArm(SR, [262, 216]) + forearm([262, 216], [248, 160]) + palm([248, 150]),
-  // ダブルバイセップス
-  flex:
-    upperArm(SL, [24, 180]) + biceps([46, 168]) + forearm([24, 180], [40, 120]) + fist([40, 114]) +
-    upperArm(SR, [276, 180]) + biceps([254, 168]) + forearm([276, 180], [260, 120]) + fist([260, 114]),
-  // 考え中：右の拳をあごに
-  chin:
-    upperArm(SL, [62, 248]) + forearm([62, 248], [196, 236]) + fist([196, 236]) +
-    upperArm(SR, [238, 246]) + forearm([238, 246], [172, 160]) + fist([168, 154])
-};
-
-// 背景の集中線・炎（JS で並べて作る）
-const LINES = Array.from({ length: 24 }, (_, i) => {
-  const a = (i / 24) * Math.PI * 2;
-  const r1 = 118, r2 = 190, cx = 150, cy = 140;
-  const p = r => [+(cx + Math.cos(a) * r).toFixed(1), +(cy + Math.sin(a) * r).toFixed(1)];
-  const w = i % 2 ? 2 : 3.6;
-  return `<path d="M${P(p(r1))} L${P(p(r2))}" stroke-width="${w}" />`;
-}).join('');
-const FLAMES = [
-  [34, 150], [62, 190], [92, 215], [124, 200], [150, 230], [176, 200], [208, 215], [238, 190], [266, 150]
-].map(([x, h], i) =>
-  `<g transform="translate(${x},282)"><path class="m-flame" style="animation-delay:${(-i * 0.17).toFixed(2)}s" d="M0,0 C-26,-${h * 0.18} -22,-${h * 0.55} 0,-${h} C22,-${h * 0.55} 26,-${h * 0.18} 0,0 Z" /></g>`
-).join('');
-
-const STAR = 'M0,-9 L2.2,-2.2 L9,0 L2.2,2.2 L0,9 L-2.2,2.2 L-9,0 L-2.2,-2.2 Z';
-const DROP = 'M0,-8 C4.5,-1.5 5.5,3 0,5.5 C-5.5,3 -4.5,-1.5 0,-8 Z';
-
-// 片目ぶん（左目の座標）。右目は左右反転した <g> の中に同じものを置く
-const EYE = `
-  <g class="m-eye">
-    <path d="M126.5,102 Q136,94.5 146,101 Q137.5,108.5 126.5,102 Z" fill="#ffffff" />
-    <g class="m-irisg">
-      <circle class="m-iris" cx="137" cy="101.6" r="4.4" fill="#3a2414" />
-      <circle cx="137" cy="101.6" r="2" fill="#0e0704" />
-      <circle class="m-hl" cx="138.6" cy="100" r="1.4" fill="#ffffff" />
-    </g>
-    <path class="m-flameeye" d="M137,95.5 C141,99 142,103.5 137,107 C132,103.5 133,99 137,95.5 Z" fill="#ff8a1a" stroke="#ffe066" stroke-width="0.8" />
-    <path d="M125.5,101.5 Q136,92.5 147,100" fill="none" stroke="#1d120b" stroke-width="2.8" stroke-linecap="round" />
-  </g>`;
+const EYE_IDS = ['Normal', 'Worry', 'Panic', 'Happy'];
 
 const SVG = `
-<svg id="macho" class="char-svg" viewBox="0 0 300 280" aria-label="獅子堂先生">
-  <defs>
-    <radialGradient id="mSkin" cx="0.5" cy="0.4" r="0.65">
-      <stop offset="0" stop-color="#f0b98d" />
-      <stop offset="0.7" stop-color="#dc9a6c" />
-      <stop offset="1" stop-color="#c07f55" />
-    </radialGradient>
-    <linearGradient id="mScrub" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#2a73c4" />
-      <stop offset="1" stop-color="#174a86" />
-    </linearGradient>
-    <linearGradient id="mFlameGrad" x1="0" y1="1" x2="0" y2="0">
-      <stop offset="0" stop-color="#ffe066" stop-opacity="0.95" />
-      <stop offset="0.45" stop-color="#ff8a1a" stop-opacity="0.85" />
-      <stop offset="1" stop-color="#e8261b" stop-opacity="0" />
-    </linearGradient>
-    <linearGradient id="mBand" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ff3b3b" />
-      <stop offset="1" stop-color="#c01622" />
-    </linearGradient>
-    <filter id="mSoft" x="-20%" y="-20%" width="140%" height="140%">
-      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#3a1a05" flood-opacity="0.35" />
-    </filter>
-  </defs>
+<svg id="macho" class="char-svg" viewBox="0 0 320 260" aria-label="獅子堂先生">
+  <!-- happy：金色の回転後光 -->
+  <g class="m-sunburst" transform="translate(160, 130)">
+    <g class="m-sunspin" opacity="0.34" fill="#ffd43b">
+      <polygon points="0,0 -20,-180 20,-180" />
+      <polygon points="0,0 120,-140 155,-105" />
+      <polygon points="0,0 185,-20 185,20" />
+      <polygon points="0,0 155,105 120,140" />
+      <polygon points="0,0 20,180 -20,180" />
+      <polygon points="0,0 -120,140 -155,105" />
+      <polygon points="0,0 -185,20 -185,-20" />
+      <polygon points="0,0 -155,-105 -120,-140" />
+    </g>
+  </g>
 
-  <!-- 集中線（熱いとき） -->
-  <g class="m-lines" stroke="#ffffff" stroke-linecap="round">${LINES}</g>
-  <!-- 背中の炎（happy=オレンジ／panic=赤） -->
-  <g class="m-flames">${FLAMES}</g>
+  <!-- panic：背後の炎と集中線 -->
+  <g class="m-flames">
+    <path class="m-flame" d="M22,260 C12,196 48,156 38,96 C64,132 82,108 92,68 C108,124 124,166 118,260 Z" fill="#ff4500" />
+    <path class="m-flame" d="M298,260 C308,196 272,156 282,96 C256,132 238,108 228,68 C212,124 196,166 202,260 Z" fill="#ff4500" />
+    <path class="m-flame" d="M62,260 C58,208 98,170 102,130 C128,162 160,124 160,92 C180,136 208,162 218,130 C228,172 262,208 258,260 Z" fill="#ff9e00" opacity="0.8" />
+    <g stroke="#ffd000" stroke-width="2" opacity="0.65">
+      <line x1="0" y1="22" x2="68" y2="66" />
+      <line x1="320" y1="22" x2="252" y2="66" />
+      <line x1="0" y1="126" x2="54" y2="128" />
+      <line x1="320" y1="126" x2="266" y2="128" />
+    </g>
+  </g>
+
+  <!-- hint / happy：筋肉のキラメキ星 -->
+  <g class="m-sparkles">
+    <g transform="translate(46, 64)">
+      <path class="m-star" d="M0,-14 L4,-4 L14,0 L4,4 L0,14 L-4,4 L-14,0 L-4,-4 Z" fill="#ffe066" />
+    </g>
+    <g transform="translate(274, 58)">
+      <path class="m-star m-d1" d="M0,-12 L3.5,-3.5 L12,0 L3.5,3.5 L0,12 L-3.5,3.5 L-12,0 L-3.5,-3.5 Z" fill="#ffffff" />
+    </g>
+    <g transform="translate(24, 138)">
+      <path class="m-star m-d2" d="M0,-10 L3,-3 L10,0 L3,3 L0,10 L-3,3 L-10,0 L-3,-3 Z" fill="#ffca28" />
+    </g>
+  </g>
 
   <g id="mRoot">
-    <!-- 体：首・僧帽筋・スクラブ（パツパツ） -->
-    <g id="mBody" filter="url(#mSoft)">
-      <path d="M130,144 C118,160 94,164 72,170 C50,176 40,196 42,222 L40,282 L260,282 L258,222 C260,196 250,176 228,170 C206,164 182,160 170,144 Z" fill="${SKIN}" stroke="${LINE}" stroke-width="2" />
-      <g id="mChest">
-        <path d="M74,172 C96,166 118,164 133,166 L150,202 L167,166 C182,164 204,166 226,172 C248,180 258,200 258,224 L260,282 L40,282 L42,224 C42,200 52,180 74,172 Z" fill="url(#mScrub)" stroke="${SCRUB_DARK}" stroke-width="2" />
-        <path d="M84,222 Q116,240 148,228 M152,228 Q184,240 216,222" fill="none" stroke="${SCRUB_DARK}" stroke-width="2.2" />
-        <path d="M118,250 Q120,262 118,276 M182,250 Q180,262 182,276 M150,234 L150,280" fill="none" stroke="${SCRUB_DARK}" stroke-width="1.4" opacity="0.6" />
-        <path d="M96,196 Q120,190 138,196 M162,196 Q180,190 204,196" fill="none" stroke="#8fc0f0" stroke-width="2" opacity="0.45" />
-        <!-- 名札 -->
-        <g>
-          <rect x="178" y="190" width="34" height="20" rx="3" fill="#ffffff" stroke="#9fb0c6" stroke-width="1" />
-          <rect x="178" y="190" width="34" height="5.5" rx="2" fill="#e0262f" />
-          <text x="195" y="204.5" font-size="7" font-weight="900" fill="#2a1a10" text-anchor="middle">獅子堂</text>
-        </g>
-      </g>
-      <!-- 首（太い）と胸元 -->
-      <path d="M131,128 L129,166 Q150,178 171,166 L169,128 Z" fill="url(#mSkin)" stroke="${LINE}" stroke-width="1.6" />
-      <path d="M136,140 L146,170 M164,140 L154,170" fill="none" stroke="${LINE}" stroke-width="1.2" opacity="0.5" />
-      <path d="M140,184 Q150,192 160,184" fill="none" stroke="${LINE}" stroke-width="1.2" opacity="0.5" />
-      <!-- 聴診器 -->
-      <path d="M128,170 C118,192 116,214 124,238 M172,170 C182,192 184,214 178,240" fill="none" stroke="#2b2b33" stroke-width="3.4" stroke-linecap="round" />
-      <circle cx="178" cy="246" r="8" fill="#d7dde6" stroke="#6d7787" stroke-width="1.2" />
+    <!-- 1. 上腕（白衣の袖の後ろ） -->
+    <g>
+      <path d="M92,182 C70,186 52,202 52,222 C52,234 70,238 84,228 L104,204 Z"
+        fill="#d98c5f" stroke="#5c2f16" stroke-width="2.6" stroke-linejoin="round" />
+      <path d="M68,204 Q78,210 76,222" stroke="#a65c33" stroke-width="2.2" fill="none" stroke-linecap="round" />
+      <path d="M228,182 C250,186 268,202 268,222 C268,234 250,238 236,228 L216,204 Z"
+        fill="#d98c5f" stroke="#5c2f16" stroke-width="2.6" stroke-linejoin="round" />
+      <path d="M252,204 Q242,210 244,222" stroke="#a65c33" stroke-width="2.2" fill="none" stroke-linecap="round" />
     </g>
 
-    <!-- 頭：状態ごとの傾き（外側）と発話中の揺れ（内側） -->
-    <g id="mHeadTilt"><g id="mHead">
-      <!-- はちまきの結び目の尾（風になびく） -->
-      <g class="m-tails" fill="url(#mBand)" stroke="#8a0c14" stroke-width="1">
-        <path class="m-tail1" d="M182,68 Q206,58 230,66 Q214,72 184,77 Z" />
-        <path class="m-tail2" d="M182,73 Q204,82 222,98 Q204,90 184,80 Z" />
-      </g>
-      <!-- 耳 -->
-      <ellipse cx="117" cy="104" rx="6.5" ry="10" fill="${SKIN}" stroke="${LINE}" stroke-width="1.6" />
-      <ellipse cx="183" cy="104" rx="6.5" ry="10" fill="${SKIN}" stroke="${LINE}" stroke-width="1.6" />
-      <!-- 顔（四角いあご） -->
-      <path d="M118,80 C117,110 121,130 132,142 Q150,154 168,142 C179,130 183,110 182,80 C182,56 168,44 150,44 C132,44 118,56 118,80 Z" fill="url(#mSkin)" stroke="${LINE}" stroke-width="2" />
-      <path d="M124,126 Q130,140 150,148 Q170,140 176,126" fill="none" stroke="#6b4a36" stroke-width="5" opacity="0.13" />
-      <!-- 短いツンツン頭ともみあげ -->
-      <path d="M114,86 L112,62 L103,56 L117,51 L113,33 L130,41 L134,20 L148,35 L158,16 L166,37 L183,27 L182,47 L197,50 L186,62 L186,86 Q184,66 150,64 Q116,66 114,86 Z" fill="#1d1b24" stroke="#0b0a10" stroke-width="1.4" stroke-linejoin="round" />
-      <path d="M118,78 L118,98 L122.5,95 L122.5,78 Z M182,78 L182,98 L177.5,95 L177.5,78 Z" fill="#1d1b24" />
-      <path d="M128,40 L136,30 M152,33 L157,22 M170,38 L180,31" stroke="#5a5870" stroke-width="1.5" stroke-linecap="round" opacity="0.7" />
-      <!-- はちまき -->
-      <path d="M115,70 Q150,58 185,70 L185,80 Q150,69 115,80 Z" fill="url(#mBand)" stroke="#8a0c14" stroke-width="1.2" />
-      <circle cx="150" cy="70.5" r="6.4" fill="#ffffff" />
-      <text x="150" y="73.6" font-size="8.4" font-weight="900" fill="#c01622" text-anchor="middle">熱</text>
+    <!-- 2. 体幹・黒タンクトップ・半袖白衣 -->
+    <g>
+      <path d="M134,140 Q160,135 186,140 L186,156 L134,156 Z"
+        fill="#e3eaf2" stroke="#9eb0c4" stroke-width="2.2" stroke-linejoin="round" />
+      <path d="M96,156 Q160,148 224,156 L214,210 L206,260 L114,260 L106,210 Z"
+        fill="#1f242e" stroke="#0d1017" stroke-width="2.5" />
+      <path d="M135,142 L160,174 L185,142 Z" fill="#d98c5f" />
+      <path d="M140,152 Q152,158 158,164 M180,152 Q168,158 162,164" stroke="#9e562f" stroke-width="2" fill="none" />
 
-      <!-- 怒りマーク（panic） -->
-      <g class="m-vein" stroke="#e0262f" stroke-width="2.2" fill="none" stroke-linecap="round" transform="translate(200,44) scale(1.4)">
-        <path d="M-7,-2 Q-2,-2 -2,-7 M2,-7 Q2,-2 7,-2 M7,2 Q2,2 2,7 M-2,7 Q-2,2 -7,2" />
+      <!-- 大胸筋（ピクピク） -->
+      <g transform="translate(137, 188)">
+        <g id="mPecL">
+          <path d="M-21,-14 C-18,-22 18,-18 20,-4 C20,12 2,20 -16,14 C-22,11 -22,-2 -21,-14 Z"
+            fill="#2c3342" stroke="#11151d" stroke-width="2.2" />
+          <path d="M-13,-8 Q2,-11 13,-2" stroke="#4c5870" stroke-width="2.4" fill="none" stroke-linecap="round" />
+        </g>
+      </g>
+      <g transform="translate(183, 188)">
+        <g id="mPecR">
+          <path d="M21,-14 C18,-22 -18,-18 -20,-4 C-20,12 -2,20 16,14 C22,11 22,-2 21,-14 Z"
+            fill="#2c3342" stroke="#11151d" stroke-width="2.2" />
+          <path d="M13,-8 Q-2,-11 -13,-2" stroke="#4c5870" stroke-width="2.4" fill="none" stroke-linecap="round" />
+        </g>
       </g>
 
-      <!-- 目（左はそのまま、右は左右反転） -->
-      <g class="m-eyeL">${EYE}</g>
-      <g transform="matrix(-1 0 0 1 300 0)">
-        <g class="m-eyeR">${EYE}</g>
-        <path class="m-wink" d="M126,102 Q136,96 147,101" fill="none" stroke="#1d120b" stroke-width="3" stroke-linecap="round" />
+      <!-- 割れた腹筋 -->
+      <path d="M134,218 L156,218 M164,218 L186,218 M136,236 L156,236 M164,236 L184,236 M160,208 L160,260"
+        stroke="#11151d" stroke-width="2.5" stroke-linecap="round" />
+
+      <!-- 半袖・前開きの白衣（左右）と襟 -->
+      <path d="M136,140 Q114,142 94,150 C74,156 64,170 58,192 L94,204 L104,212 L106,260 L126,260 L120,202 L132,178 Z"
+        fill="#f7f9fc" stroke="#9eb0c4" stroke-width="2.5" stroke-linejoin="round" />
+      <path d="M136,140 L114,166 L126,176 L118,186 L126,208 L132,178 Z"
+        fill="#ffffff" stroke="#9eb0c4" stroke-width="2" stroke-linejoin="round" />
+      <path d="M184,140 Q206,142 226,150 C246,156 256,170 262,192 L226,204 L216,212 L214,260 L194,260 L200,202 L188,178 Z"
+        fill="#f7f9fc" stroke="#9eb0c4" stroke-width="2.5" stroke-linejoin="round" />
+      <path d="M184,140 L206,166 L194,176 L202,186 L194,208 L188,178 Z"
+        fill="#ffffff" stroke="#9eb0c4" stroke-width="2" stroke-linejoin="round" />
+
+      <!-- 胸ポケットの名札 -->
+      <rect x="99" y="212" width="27" height="12" rx="2" fill="#2c1d16" stroke="#ffca28" stroke-width="1.3" />
+      <text x="112.5" y="220.6" text-anchor="middle" font-size="7" font-weight="900" fill="#ffe066">獅子堂</text>
+
+      <!-- 赤い聴診器 -->
+      <path d="M130,142 C118,176 134,204 160,204 C186,204 202,176 190,142"
+        fill="none" stroke="#c92a2a" stroke-width="4.6" stroke-linecap="round" />
+      <circle cx="184" cy="198" r="7.5" fill="#e9ecef" stroke="#343a40" stroke-width="2.4" />
+      <circle cx="184" cy="198" r="3" fill="#868e96" />
+    </g>
+
+    <!-- 3. 頭 -->
+    <g id="mHead">
+      <rect x="139" y="128" width="42" height="26" rx="8" fill="#cf7f51" stroke="#5c2f16" stroke-width="2.2" />
+      <line x1="149" y1="136" x2="147" y2="150" stroke="#995129" stroke-width="2" />
+      <line x1="171" y1="136" x2="173" y2="150" stroke="#995129" stroke-width="2" />
+
+      <ellipse cx="117" cy="99" rx="7.5" ry="11" fill="#d98c5f" stroke="#5c2f16" stroke-width="2" />
+      <ellipse cx="203" cy="99" rx="7.5" ry="11" fill="#d98c5f" stroke="#5c2f16" stroke-width="2" />
+
+      <path id="mFace" d="M120,76 C120,54 138,48 160,48 C182,48 200,54 200,76 L198,110 L185,134 L160,141 L135,134 L122,110 Z"
+        fill="#e09467" stroke="#5c2f16" stroke-width="2.6" stroke-linejoin="round" />
+
+      <!-- 逆立つ熱血ヘア -->
+      <path d="M116,84 L110,54 L126,60 L130,32 L145,50 L160,24 L175,50 L190,32 L194,60 L210,54 L204,84 C196,68 182,64 160,64 C138,64 124,68 116,84 Z"
+        fill="#1c1c24" stroke="#0b0b0f" stroke-width="2.2" stroke-linejoin="round" />
+      <path d="M136,54 L144,44 M160,50 L160,36 M184,54 L176,44" stroke="#47495c" stroke-width="2.5" stroke-linecap="round" />
+
+      <ellipse id="mBlushL" cx="132" cy="108" rx="9" ry="4.5" fill="#ff3b1f" opacity="0.22" />
+      <ellipse id="mBlushR" cx="188" cy="108" rx="9" ry="4.5" fill="#ff3b1f" opacity="0.22" />
+
+      <path id="mBrowL" d="M126,82 L152,89" stroke="#18181f" stroke-width="6.2" stroke-linecap="round" />
+      <path id="mBrowR" d="M194,82 L168,89" stroke="#18181f" stroke-width="6.2" stroke-linecap="round" />
+
+      <!-- 目：通常・ヒント -->
+      <g id="mEyesNormal">
+        <rect x="130" y="90" width="21" height="13" rx="4" fill="#ffffff" stroke="#18181f" stroke-width="2.2" />
+        <circle cx="141" cy="96.5" r="4.8" fill="#1c1614" />
+        <circle cx="139.5" cy="94.5" r="1.8" fill="#ffffff" />
+        <rect x="169" y="90" width="21" height="13" rx="4" fill="#ffffff" stroke="#18181f" stroke-width="2.2" />
+        <circle cx="179" cy="96.5" r="4.8" fill="#1c1614" />
+        <circle cx="177.5" cy="94.5" r="1.8" fill="#ffffff" />
+      </g>
+      <!-- 目：心配 -->
+      <g id="mEyesWorry" style="display:none">
+        <ellipse cx="141" cy="97" rx="10" ry="7.5" fill="#ffffff" stroke="#18181f" stroke-width="2.2" />
+        <circle cx="141" cy="98" r="3.6" fill="#1c1614" />
+        <ellipse cx="179" cy="97" rx="10" ry="7.5" fill="#ffffff" stroke="#18181f" stroke-width="2.2" />
+        <circle cx="179" cy="98" r="3.6" fill="#1c1614" />
+      </g>
+      <!-- 目：喝！ -->
+      <g id="mEyesPanic" style="display:none">
+        <rect x="128" y="88" width="24" height="16" rx="4" fill="#ffffff" stroke="#18181f" stroke-width="2.5" />
+        <circle cx="140" cy="96" r="5" fill="#ff3b00" />
+        <circle cx="140" cy="96" r="2.2" fill="#fff066" />
+        <rect x="168" y="88" width="24" height="16" rx="4" fill="#ffffff" stroke="#18181f" stroke-width="2.5" />
+        <circle cx="180" cy="96" r="5" fill="#ff3b00" />
+        <circle cx="180" cy="96" r="2.2" fill="#fff066" />
+      </g>
+      <!-- 目：ナイスバルク笑顔 -->
+      <g id="mEyesHappy" style="display:none">
+        <path d="M129,99 Q141,86 152,99" stroke="#18181f" stroke-width="4" fill="none" stroke-linecap="round" />
+        <path d="M168,99 Q179,86 191,99" stroke="#18181f" stroke-width="4" fill="none" stroke-linecap="round" />
+      </g>
+      <!-- まばたき -->
+      <g class="m-lids">
+        <rect class="m-lid" x="127" y="86" width="26" height="20" rx="4" fill="#e09467" />
+        <line x1="129" y1="97" x2="151" y2="97" stroke="#18181f" stroke-width="3.2" stroke-linecap="round" />
+        <rect class="m-lid" x="167" y="86" width="26" height="20" rx="4" fill="#e09467" />
+        <line x1="169" y1="97" x2="191" y2="97" stroke="#18181f" stroke-width="3.2" stroke-linecap="round" />
       </g>
 
-      <!-- 太い眉 -->
-      <path id="mBrowL" d="${FACE.normal.browL}" fill="none" stroke="#17120e" stroke-width="5.6" stroke-linecap="round" />
-      <path id="mBrowR" d="${FACE.normal.browR}" fill="none" stroke="#17120e" stroke-width="5.6" stroke-linecap="round" />
+      <path d="M160,96 L156,110 L164,110" stroke="#7a3e1e" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round" />
 
-      <!-- 鼻・ほうれい線・あごの割れ -->
-      <path d="M150,106 L146.6,119 Q150,121.5 154,119" fill="none" stroke="${LINE}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
-      <path d="M138,121 Q134.5,127 137,133 M162,121 Q165.5,127 163,133" fill="none" stroke="${LINE}" stroke-width="1.2" opacity="0.55" />
-      <path d="M150,143 L150,147.5" stroke="${LINE}" stroke-width="1.3" opacity="0.6" />
-
-      <!-- 口 -->
-      <path id="mMouthIdle" d="${FACE.normal.mouth}" fill="#ffffff" stroke="#3a1a0e" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
-      <path id="mTeeth" d="M137.5,125.2 Q150,123 162.5,125.2 L161.5,129.5 Q150,127.6 138.5,129.5 Z" fill="#ffffff" style="display:none" />
+      <!-- 閉じた口 -->
+      <g id="mMouthIdle">
+        <path id="mSmile" d="M140,117 Q160,122 180,117 C178,129 170,132 160,132 C150,132 142,129 140,117 Z"
+          fill="#ffffff" stroke="#4a2310" stroke-width="2.2" stroke-linejoin="round" />
+        <line id="mTeethLine" x1="146" y1="124" x2="174" y2="124" stroke="#d9e2ec" stroke-width="1.4" />
+      </g>
+      <!-- 話す口（lipsync が形を変える） -->
       <g id="mMouthTalk" style="display:none">
-        <ellipse id="mMouthOuter" cx="150" cy="133" rx="8" ry="3" fill="#4a0d0d" stroke="#3a1a0e" stroke-width="1.4" />
-        <rect id="mMouthTeeth" x="142" y="130" width="16" height="3" rx="1.2" fill="#ffffff" />
-        <ellipse id="mMouthTongue" cx="150" cy="137" rx="5" ry="2" fill="#d9595f" />
+        <path id="mMouthOpen" d="M140,116 Q160,114 180,116 C180,134 172,137 160,137 C148,137 140,134 140,116 Z"
+          fill="#7a1622" stroke="#3b160a" stroke-width="2.2" />
+        <rect id="mMouthTeeth" x="145" y="116.5" width="30" height="4.5" rx="1" fill="#ffffff" />
+        <ellipse id="mTongue" cx="160" cy="131" rx="9" ry="4" fill="#ff6b7a" />
       </g>
 
-      <!-- 汗（worry） -->
-      <g class="m-sweat" fill="#8fd3ff" stroke="#2a7fbf" stroke-width="1">
-        <g transform="translate(192,86)"><path d="${DROP}" transform="scale(1.4)" /></g>
-        <g transform="translate(108,96)"><path d="${DROP}" /></g>
-      </g>
       <!-- 歯のキラリ（hint / happy） -->
-      <g class="m-spark" transform="translate(168,122)"><path d="${STAR}" fill="#ffffff" stroke="#ffe066" stroke-width="0.8" /></g>
-      <!-- 考え中の「…」 -->
-      <g class="m-dots" fill="#7a3d12">
-        <circle cx="204" cy="52" r="3.4" /><circle cx="215" cy="45" r="3.4" /><circle cx="226" cy="38" r="3.4" />
+      <g transform="translate(177, 119)">
+        <path class="m-glint" d="M0,-8 L2,-2 L8,0 L2,2 L0,8 L-2,2 L-8,0 L-2,-2 Z" fill="#fff7b2" />
       </g>
-    </g></g>
+      <!-- 額の青筋（panic） -->
+      <g class="m-vein-w" transform="translate(185, 73)">
+        <g class="m-vein" stroke="#ff2a00" stroke-width="2.8" fill="none" stroke-linecap="round">
+          <path d="M-4,-5 Q0,0 4,-5" />
+          <path d="M-4,5 Q0,0 4,5" />
+          <path d="M-6,-3 Q-1,0 -6,3" />
+          <path d="M6,-3 Q1,0 6,3" />
+        </g>
+      </g>
+      <!-- 大粒の汗（worry。強いときは反対側にも） -->
+      <g class="m-sweat-w" transform="translate(195, 76)">
+        <g class="m-sweat">
+          <path d="M0,-10 C0,-10 7,1 7,6 C7,10 3.8,13 0,13 C-3.8,13 -7,10 -7,6 C-7,1 0,-10 0,-10 Z"
+            fill="#74c0fc" stroke="#1c7ed6" stroke-width="1.5" />
+        </g>
+      </g>
+      <g class="m-sweat-w m-sweat2" transform="translate(124, 72) scale(0.8)">
+        <g class="m-sweat">
+          <path d="M0,-10 C0,-10 7,1 7,6 C7,10 3.8,13 0,13 C-3.8,13 -7,10 -7,6 C-7,1 0,-10 0,-10 Z"
+            fill="#74c0fc" stroke="#1c7ed6" stroke-width="1.5" />
+        </g>
+      </g>
+    </g>
 
-    <!-- ポーズ（表情に応じて CSS で1つだけ表示） -->
-    <g class="m-pose m-cross">${POSES.cross}</g>
-    <g class="m-pose m-point">${POSES.point}</g>
-    <g class="m-pose m-stop">${POSES.stop}</g>
-    <g class="m-pose m-flex">${POSES.flex}</g>
-    <g class="m-pose m-chin">${POSES.chin}</g>
+    <!-- 4. 前腕・拳・100kg ダンベル（白衣の手前） -->
+    <g>
+      <!-- 左前腕＋握りこぶし（肘 64,222 を軸に回転） -->
+      <g transform="translate(64, 222)">
+        <g id="mLeftFore">
+          <path d="M-12,0 A12,12 0 1,0 12,0 L4,-46 L-18,-44 Z"
+            fill="#e09467" stroke="#5c2f16" stroke-width="2.5" stroke-linejoin="round" />
+          <path d="M-7,-12 L-9,-34" stroke="#a65c33" stroke-width="2" fill="none" stroke-linecap="round" />
+          <rect x="-21" y="-65" width="28" height="21" rx="7" fill="#e09467" stroke="#5c2f16" stroke-width="2.4" />
+          <line x1="-14" y1="-63" x2="-14" y2="-48" stroke="#8c4823" stroke-width="1.8" />
+          <line x1="-7" y1="-63" x2="-7" y2="-48" stroke="#8c4823" stroke-width="1.8" />
+          <line x1="0" y1="-63" x2="0" y2="-48" stroke="#8c4823" stroke-width="1.8" />
+          <path d="M3,-55 C11,-55 12,-46 4,-44 L-10,-44" fill="#e09467" stroke="#5c2f16" stroke-width="2.2" stroke-linecap="round" />
+        </g>
+      </g>
+      <!-- 右前腕＋100kg ダンベル（肘 256,222 を軸にアームカール） -->
+      <g transform="translate(256, 222)">
+        <g id="mRightFore">
+          <path d="M-12,0 A12,12 0 1,0 12,0 L18,-44 L-4,-46 Z"
+            fill="#e09467" stroke="#5c2f16" stroke-width="2.5" stroke-linejoin="round" />
+          <path d="M7,-12 L9,-34" stroke="#a65c33" stroke-width="2" fill="none" stroke-linecap="round" />
+          <g transform="translate(7, -52) rotate(-14)">
+            <rect x="-26" y="-4" width="52" height="8" rx="3" fill="#adb5bd" stroke="#343a40" stroke-width="2" />
+            <rect x="-32" y="-16" width="11" height="32" rx="3" fill="#343a40" stroke="#121417" stroke-width="2" />
+            <rect x="-38" y="-12" width="7" height="24" rx="2" fill="#495057" stroke="#121417" stroke-width="1.8" />
+            <rect x="21" y="-16" width="11" height="32" rx="3" fill="#343a40" stroke="#121417" stroke-width="2" />
+            <rect x="31" y="-12" width="7" height="24" rx="2" fill="#495057" stroke="#121417" stroke-width="1.8" />
+            <text x="0" y="3" text-anchor="middle" font-size="7.5" font-weight="bold" fill="#ffca28" font-family="Consolas, monospace">100kg</text>
+          </g>
+          <ellipse cx="7" cy="-52" rx="12" ry="9.5" fill="#e09467" stroke="#5c2f16" stroke-width="2.3" />
+          <line x1="1" y1="-58" x2="1" y2="-47" stroke="#8c4823" stroke-width="1.7" />
+          <line x1="7" y1="-58" x2="7" y2="-47" stroke="#8c4823" stroke-width="1.7" />
+          <line x1="13" y1="-58" x2="13" y2="-47" stroke="#8c4823" stroke-width="1.7" />
+        </g>
+      </g>
+    </g>
   </g>
 
-  <!-- 頭から湯気（panic・強い worry） -->
-  <g class="m-steam" fill="#ffffff">
-    <circle cx="126" cy="14" r="7" /><circle cx="150" cy="4" r="9" /><circle cx="174" cy="14" r="7" />
-  </g>
   <!-- 効果音の文字 -->
   <g class="m-sfx" font-weight="900" paint-order="stroke" stroke-linejoin="round">
-    <text class="m-sfx-hint"  x="304" y="30" text-anchor="end" font-size="26">グッ！</text>
-    <text class="m-sfx-worry" x="-4"  y="30" font-size="22">ムムッ…</text>
-    <text class="m-sfx-panic" x="-6"  y="34" font-size="32">ドンッ！</text>
-    <text class="m-sfx-happy" x="306" y="30" text-anchor="end" font-size="27">ムキッ！</text>
+    <text class="m-sfx-hint"  x="316" y="30" text-anchor="end" font-size="24">グッ！</text>
+    <text class="m-sfx-worry" x="4"   y="30" font-size="21">ムムッ…</text>
+    <text class="m-sfx-panic" x="2"   y="34" font-size="30">ドンッ！</text>
+    <text class="m-sfx-happy" x="318" y="30" text-anchor="end" font-size="26">ムキッ！</text>
+  </g>
+
+  <!-- 考え中の「…」 -->
+  <g class="m-dots" fill="#ffca28">
+    <circle cx="222" cy="44" r="3.6" /><circle cx="234" cy="36" r="3.6" /><circle cx="246" cy="28" r="3.6" />
   </g>
 </svg>`;
 
-// 母音ごとの口の横幅（rx）。大きく開けて叫ぶ
-const MOUTH_RX = { a: 10.5, i: 11.5, u: 6, e: 10.5, o: 7.6, n: 7, '': 7 };
+// 母音ごとの口の半幅（a/e/i は横に広く、u/o はすぼめる）
+const MOUTH_W = { a: 20, i: 21, u: 12, e: 20, o: 14, n: 13, '': 14 };
 
 export function create() {
   let svg = null;
   let parts = {};
   let current = 'normal';
+  let talking = false;
   let blinkTimer = 0;
 
   function scheduleBlink() {
     blinkTimer = setTimeout(() => {
-      if (current !== 'panic' && current !== 'hint' && current !== 'happy') {
+      if (current !== 'happy' && current !== 'panic') {
         svg?.classList.add('blink');
         setTimeout(() => svg?.classList.remove('blink'), 120);
       }
       scheduleBlink();
-    }, 2400 + Math.random() * 3200);
+    }, 2600 + Math.random() * 3400);
   }
 
   return {
@@ -292,9 +307,13 @@ export function create() {
       svg = slot.lastElementChild;
       const $ = id => svg.querySelector(`#${id}`);
       parts = {
-        browL: $('mBrowL'), browR: $('mBrowR'), teeth: $('mTeeth'),
+        face: $('mFace'), blushL: $('mBlushL'), blushR: $('mBlushR'),
+        browL: $('mBrowL'), browR: $('mBrowR'),
+        smile: $('mSmile'), teethLine: $('mTeethLine'),
         mouthIdle: $('mMouthIdle'), mouthTalk: $('mMouthTalk'),
-        mouthOuter: $('mMouthOuter'), mouthTeeth: $('mMouthTeeth'), mouthTongue: $('mMouthTongue')
+        mouthOpen: $('mMouthOpen'), mouthTeeth: $('mMouthTeeth'), tongue: $('mTongue'),
+        eyes: Object.fromEntries(EYE_IDS.map(k => [k, $(`mEyes${k}`)])),
+        lids: [...svg.querySelectorAll('.m-lid')]
       };
       scheduleBlink();
     },
@@ -305,31 +324,36 @@ export function create() {
     },
     setExpression(name) {
       current = FACE[name] ? name : 'normal';
-      const face = FACE[current];
-      parts.browL.setAttribute('d', face.browL);
-      parts.browR.setAttribute('d', face.browR);
-      parts.mouthIdle.setAttribute('d', face.mouth);
-      parts.mouthIdle.setAttribute('fill', face.fill);
-      parts.idleTeeth = face.teeth;
-      if (parts.mouthIdle.style.display !== 'none') parts.teeth.style.display = face.teeth ? 'inline' : 'none';
+      const f = FACE[current];
+      parts.face.setAttribute('fill', f.skin);
+      parts.lids.forEach(l => l.setAttribute('fill', f.skin));
+      parts.blushL.setAttribute('opacity', f.blush);
+      parts.blushR.setAttribute('opacity', f.blush);
+      parts.browL.setAttribute('d', f.browL);
+      parts.browR.setAttribute('d', f.browR);
+      parts.smile.setAttribute('d', f.mouth);
+      parts.smile.setAttribute('fill', f.fill);
+      parts.teethLine.style.display = f.teeth ? 'inline' : 'none';
+      EYE_IDS.forEach(k => { parts.eyes[k].style.display = k === f.eyes ? 'inline' : 'none'; });
     },
     setTalking(on) {
+      talking = on;
       parts.mouthIdle.style.display = on ? 'none' : 'inline';
-      parts.teeth.style.display = !on && parts.idleTeeth ? 'inline' : 'none';
       parts.mouthTalk.style.display = on ? 'inline' : 'none';
     },
     setMouth(level, vowel) {
-      const ry = 1.5 + level * 8.5;
-      const rx = MOUTH_RX[vowel] ?? 7;
-      parts.mouthOuter.setAttribute('ry', ry.toFixed(1));
-      parts.mouthOuter.setAttribute('rx', rx.toFixed(1));
-      // 上の歯：口の上端に沿わせる
-      parts.mouthTeeth.setAttribute('x', (150 - rx * 0.75).toFixed(1));
-      parts.mouthTeeth.setAttribute('width', (rx * 1.5).toFixed(1));
-      parts.mouthTeeth.setAttribute('y', (133 - ry + 0.6).toFixed(1));
-      parts.mouthTeeth.setAttribute('height', Math.min(3.2, ry * 0.6).toFixed(1));
-      parts.mouthTongue.style.display = ry > 5 ? 'inline' : 'none';
-      parts.mouthTongue.setAttribute('cy', (133 + ry * 0.55).toFixed(1));
+      if (!talking) return;
+      const w = MOUTH_W[vowel] ?? 14;
+      const L = 160 - w, R = 160 + w;
+      const depth = 119 + level * 19; // 閉じ気味 119 〜 全開 138
+      parts.mouthOpen.setAttribute('d',
+        `M${L},116 Q160,114 ${R},116 C${R},${depth.toFixed(1)} ${R - 8},${(depth + 3).toFixed(1)} 160,${(depth + 3).toFixed(1)} C${L + 8},${(depth + 3).toFixed(1)} ${L},${depth.toFixed(1)} ${L},116 Z`);
+      parts.mouthTeeth.setAttribute('x', (L + 5).toFixed(1));
+      parts.mouthTeeth.setAttribute('width', Math.max(4, 2 * w - 10).toFixed(1));
+      parts.mouthTeeth.setAttribute('height', Math.min(4.5, Math.max(1.2, (depth - 117) * 0.5)).toFixed(1));
+      parts.tongue.style.display = depth > 130 ? 'inline' : 'none';
+      parts.tongue.setAttribute('rx', Math.max(5, w - 11).toFixed(1));
+      parts.tongue.setAttribute('cy', (depth - 5).toFixed(1));
     }
   };
 }
