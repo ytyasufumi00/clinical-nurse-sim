@@ -57,4 +57,8 @@ python -m http.server 8000 -d docs
 
 ## 注意
 - アクセス制限はかけていない。GAS の URL を知っていれば誰でも Gemini を呼び出せる（課金は自分の API キー）。URL は信頼できる相手にだけ共有すること。
+- Gemini の呼び出しは **1日100回まで**（日本時間の暦日でリセット）。上限は `gas/Config.gs` の `DAILY_CALL_LIMIT` で変える。
+  - 今日あと何回使えるかは、GAS の URL をブラウザで開くと `remainingToday` に出る。
+  - 途中でリセットしたいときは、エディタで `resetDailyQuota` を実行する。
+  - 上限はあくまで課金の歯止めで、アクセス制限の代わりにはならない。
 - `gas/SeedCases.gs` と `prototype/` は正解を含むため `.gitignore` で除外している。

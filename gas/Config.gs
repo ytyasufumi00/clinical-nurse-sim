@@ -15,5 +15,9 @@ var HISTORY_LIMIT = 16;     // Gemini に送る会話履歴の上限（発言数
 var MAX_MESSAGE_CHARS = 1000;
 var MAX_HISTORY_TEXT_CHARS = 4000;
 
+// Gemini を呼べる回数の上限（1日あたり・日本時間の暦日でリセット）。
+// 公開URLなので、知らない相手に大量に呼ばれて API 課金が膨らむのを防ぐための上限。
+var DAILY_CALL_LIMIT = 100;
+
 var SHEET_NAME = 'cases';
 var CASES_CACHE_SECONDS = 300; // スプレッドシート編集の反映は最大5分遅れる（clearCasesCache で即時反映）

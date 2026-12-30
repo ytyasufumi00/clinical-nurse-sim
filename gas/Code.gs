@@ -32,7 +32,7 @@ function doPost(e) {
 
 // ブラウザで URL を開いたときの疎通確認用
 function doGet() {
-  return jsonOut_({ ok: true, app: 'Clinical Pearl Sim API', model: MODEL_NAME });
+  return jsonOut_({ ok: true, app: 'Clinical Pearl Sim API', model: MODEL_NAME, remainingToday: remainingToday_() });
 }
 
 function handleChat_(body) {
@@ -45,6 +45,7 @@ function handleChat_(body) {
   var history = sanitizeHistory_(body.history);
   var character = resolveCharacter_(String(body.character || 'nurse'), c);
   var jokeCount = Math.max(0, Math.min(99, Math.floor(Number(body.jokeCount) || 0)));
+  consumeDailyQuota_(); // 1日の上限を超えていたらここで止まる（Gemini は呼ばない）
   var result = callGemini_(buildSystemPrompt_(c, character, jokeCount), history, message);
 
   // 解説は AI に作らせず、症例データの監修済み固定テキストを返す
@@ -57,6 +58,52 @@ function handleGiveUp_(body) {
   var c = findCase_(String(body.caseId || ''));
   if (!c) throw new Error('症例が見つかりません（無効化されたか削除された可能性があります）');
   return { ok: true, pearl: pearlOf_(c) };
+}
+
+// =========================================================
+// 1日あたりの呼び出し上限（Gemini を呼ぶ chat だけを数える）
+// =========================================================
+
+/** その日の呼び出し回数を1つ増やす。上限に達していたらエラーにして Gemini を呼ばせない。 */
+function consumeDailyQuota_() {
+  var props = PropertiesService.getScriptProperties();
+  var key = quotaKey_();
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(10000);
+  } catch (e) {
+    throw new Error('混み合っています。少し待ってからもう一度お試しください。');
+  }
+  try {
+    var used = Number(props.getProperty(key) || 0);
+    if (used >= DAILY_CALL_LIMIT) {
+      throw new Error('本日の利用回数の上限（' + DAILY_CALL_LIMIT + '回）に達しました。日本時間で日付が変わると、また使えます。');
+    }
+    props.setProperty(key, String(used + 1));
+    // 前日までのカウンタは消しておく（スクリプトプロパティを増やさない）
+    Object.keys(props.getProperties()).forEach(function (k) {
+      if (k.indexOf('calls_') === 0 && k !== key) props.deleteProperty(k);
+    });
+    return used + 1;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function quotaKey_() {
+  return 'calls_' + Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy-MM-dd');
+}
+
+/** 今日あと何回使えるか。doGet とエディタからの確認用。 */
+function remainingToday_() {
+  var used = Number(PropertiesService.getScriptProperties().getProperty(quotaKey_()) || 0);
+  return Math.max(0, DAILY_CALL_LIMIT - used);
+}
+
+/** 管理用：エディタでこの関数を実行すると、今日のカウンタを0に戻す。 */
+function resetDailyQuota() {
+  PropertiesService.getScriptProperties().deleteProperty(quotaKey_());
+  console.log('今日の呼び出し回数をリセットしました。残り ' + DAILY_CALL_LIMIT + ' 回です。');
 }
 
 function pearlOf_(c) {
